@@ -81,6 +81,36 @@ def compare(a):
     print(f"  Claude: {n} items, ${usd:.2f} total, ${out['usd_per_100_items']} per 100 items, models {out['models']}")
 
 
+def export(a):
+    """Write test cases for Claude Code. The folders contain no answers."""
+    from stuckmoney.offline import export_cases
+    export_cases(range(a.first, a.first + a.ledgers), a.out, memos=not a.no_notes)
+    print(f"Wrote {a.ledgers} cases to {a.out}. Give each START.md to a fresh Claude Code agent.")
+
+
+def compare_code(a):
+    """Re-score the saved Claude Code runs. The two rounds are different tests, so they are never added up."""
+    out = {}
+    for name, memos in (("with_notes", True), ("without_notes", False)):
+        runs = json.loads((ROOT / f"results/claude_code_{name}.json").read_text(encoding="utf-8"))
+        sql, both, only = [], [], []
+        for s, r in runs.items():
+            con, key = make_case(int(s), memos=memos)
+            base = sql_answers(con)
+            sql.append((key, base))
+            both.append((key, {**base, **r["answers"]}))
+            only.append(({i: key[i] for i in r["answers"]}, r["answers"]))
+        out[name] = dict(ledgers=sorted(map(int, runs)), sql_only=score(sql), sql_plus_claude=score(both),
+                         items_given_to_claude=score(only),
+                         not_submitted=sum(r["log"]["status"] != "submitted" for r in runs.values()),
+                         models=sorted({m for r in runs.values() for m in r["log"]["models"]}))
+        c = out[name]["items_given_to_claude"]
+        print(f"\n== {name.replace('_', ' ')}: Claude got {c['correct']} of {c['items']} unexplained items right")
+        show("SQL only", out[name]["sql_only"])
+        show("SQL + Claude", out[name]["sql_plus_claude"])
+    save(ROOT / "results/claude_code_comparison.json", out)
+
+
 def friend(a):
     """Score faults someone else planted. See friend/README.md."""
     from stuckmoney.simulate import Ledger
@@ -146,6 +176,13 @@ if __name__ == "__main__":
     x.add_argument("--budget", type=float, default=5.0, help="stop after this many US dollars")
     x.set_defaults(fn=claude)
     sub.add_parser("compare", help="re-score saved Claude runs").set_defaults(fn=compare)
+    x = sub.add_parser("export-cases", help="write test cases to run through Claude Code")
+    x.add_argument("out")
+    x.add_argument("--first", type=int, default=1001)
+    x.add_argument("--ledgers", type=int, default=5)
+    x.add_argument("--no-notes", action="store_true", help="blank the partner's notes (harder)")
+    x.set_defaults(fn=export)
+    sub.add_parser("compare-code", help="re-score the saved Claude Code runs").set_defaults(fn=compare_code)
     x = sub.add_parser("chart", help="redraw docs/stuck_money.svg")
     x.add_argument("--seed", type=int, default=1001)
     x.set_defaults(fn=chart)

@@ -30,11 +30,20 @@ def run_checks(con):
             raise ValueError(f"{view}: {bad} rows; fix the ledger before investigating balances")
 
 
-def make_case(seed, path=":memory:", faults=True):
-    """Returns (connection, answer key). The key never enters the database."""
+def make_case(seed, path=":memory:", faults=True, memos=True):
+    """Returns (connection, answer key). The key never enters the database.
+
+    memos=False blanks the partner's notes, a harder test. Without its note a part
+    payment looks like any other short payment, so the right answer becomes
+    'insufficient_evidence'.
+    """
     ledger = Ledger(seed).build()
     if faults:
         plant(ledger)
+    if not memos:
+        for line in ledger.lines.values():
+            line["memo"] = None
+        ledger.truth = {k: (IDK if c == "partial_settlement" else c, i) for k, (c, i) in ledger.truth.items()}
     con = database(path)
     ledger.write(con)
     run_checks(con)

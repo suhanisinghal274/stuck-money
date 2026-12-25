@@ -140,6 +140,17 @@ class Guard(unittest.TestCase):
         self.assertAlmostEqual(log["usd"], 4 * (1000 * 4 + 100 * 20) / 1e6)
 
 
+class HarderTest(unittest.TestCase):
+    def test_no_notes_only_changes_part_payments(self):
+        a, key = make_case(3)
+        b, hard = make_case(3, memos=False)
+        self.assertEqual(sql_answers(a), sql_answers(b))
+        self.assertEqual(b.execute("SELECT COUNT(*) FROM partner_lines WHERE memo IS NOT NULL").fetchone()[0], 0)
+        for i in key:
+            want = IDK if key[i]["cause"] == "partial_settlement" else key[i]["cause"]
+            self.assertEqual(hard[i]["cause"], want)
+
+
 class Scoring(unittest.TestCase):
     def test_score_counts(self):
         k = lambda c, i, b=100: dict(cause=c, incident=i, balance=b, currency="SGD")
