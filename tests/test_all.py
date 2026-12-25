@@ -81,6 +81,51 @@ class Faults(unittest.TestCase):
         self.assertNotIn("inc_", "\n".join(con.iterdump()))
 
 
+def finding(ids, variance, cause, evidence=(), tie_out_sql="", suspected=""):
+    return dict(item_ids=ids, variance_amount_minor=variance, evidenced_cause=cause, evidence=list(evidence),
+                suspected_cause=suspected, explanation="x", tie_out_sql=tie_out_sql)
+
+
+class HowMuchVersusWhy(unittest.TestCase):
+    """The over-claim from round 2: the amount ties out, but no record says why."""
+
+    def part_payment(self, memo=None):
+        from stuckmoney.pipeline import database, run_checks
+        L = Ledger(4).build()
+        faults.partial_settlement(L)
+        ref = next(iter(L.truth))[2]
+        line_id, line = next((i, l) for i, l in L.lines.items() if l["ref"] == ref)
+        line["memo"] = memo
+        con = database()
+        L.write(con)
+        run_checks(con)
+        item, bal, ccy = con.execute("SELECT item_id, balance_minor, currency FROM open_items WHERE reference=?", (ref,)).fetchone()
+        sql = (f"SELECT p.gross_minor - SUM(n.gross_minor) FROM payments p JOIN partner_lines n "
+               f"ON n.reference = p.payment_id WHERE p.payment_id = '{ref}'")
+        ask = lambda f: review(ReadOnly(con), [f], {item: dict(balance_minor=bal, currency=ccy)})[0]
+        return con, item, bal, line_id, sql, ask
+
+    def test_right_amount_without_a_source_is_not_a_cause(self):
+        _, item, bal, line_id, sql, ask = self.part_payment(memo=None)
+        for cited in ([], [dict(record_id=line_id, quote="PART 1 OF 2")], [dict(record_id=line_id, quote="")]):
+            self.assertEqual(ask(finding([item], bal, "partial_settlement", cited, sql)), {})
+        self.assertIn(item, ask(finding([item], bal, IDK, suspected="part payment")))
+
+    def test_quoted_source_is_accepted(self):
+        _, item, bal, line_id, sql, ask = self.part_payment(memo="PART 1 OF 2")
+        self.assertIn(item, ask(finding([item], bal, "partial_settlement", [dict(record_id=line_id, quote="PART 1 OF 2")], sql)))
+
+    def test_words_about_another_payment_do_not_count(self):
+        con, item, bal, line_id, sql, ask = self.part_payment(memo=None)
+        other = con.execute("SELECT line_id FROM partner_lines WHERE line_id <> ?", (line_id,)).fetchone()[0]
+        con.execute("UPDATE partner_lines SET memo='PART 1 OF 2' WHERE line_id=?", (other,))
+        self.assertEqual(ask(finding([item], bal, "partial_settlement", [dict(record_id=other, quote="PART 1 OF 2")], sql)), {})
+
+    def test_amount_must_be_right_even_when_the_cause_is_unknown(self):
+        _, item, bal, _, _, ask = self.part_payment()
+        self.assertEqual(ask(finding([item], bal + 1, IDK)), {})
+
+
 class Guard(unittest.TestCase):
     def setUp(self):
         self.con, self.key = make_case(2)
@@ -105,7 +150,7 @@ class Guard(unittest.TestCase):
         item = next(i for i, v in items.items() if i.startswith("partner_clearing") and "UNMAPPED" not in i)
         one = {item: items[item]}
         ref = item.split("|")[2]
-        f = lambda cause, sql: [dict(item_ids=[item], cause=cause, explanation="x", tie_out_sql=sql)]
+        f = lambda cause, sql: [finding([item], one[item]["balance_minor"], cause, tie_out_sql=sql)]
         bad = [f("other", f"SELECT {one[item]['balance_minor']}"),                # a typed-in constant
                f("other", f"SELECT balance_minor FROM open_items WHERE reference='{ref}'"),  # the balance itself
                f("other", "SELECT 1 + COUNT(*) FROM payments"), f("other", ""),
@@ -120,7 +165,8 @@ class Guard(unittest.TestCase):
         items = [r[0] for r in self.con.execute("SELECT item_id FROM classified WHERE cause='unexplained'")]
         self.assertTrue(items)
         call = lambda name, args: NS(type="tool_use", id="t", name=name, input=args)
-        good = [dict(item_ids=[i], cause=IDK, explanation="x", tie_out_sql="") for i in items]
+        bal = dict(self.con.execute("SELECT item_id, balance_minor FROM open_items"))
+        good = [finding([i], bal[i], IDK) for i in items]
         script = iter([call("query", {"sql": "SELECT COUNT(*) FROM payments"}),
                        call("query", {"sql": "DELETE FROM payments"}),
                        call("submit_findings", {"findings": good[:-1]}),

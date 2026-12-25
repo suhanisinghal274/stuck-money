@@ -42,7 +42,7 @@ else:
     n = old["attempts"] + 1
     done = not problems or n >= 3
     out.write_text(json.dumps({"attempts": n, "done": done, "rejected": old["rejected"] + ([problems] if problems else []),
-        "answers": {i: f["cause"] for i, f in ok.items()}, "findings": findings}, indent=1), encoding="utf-8")
+        "answers": {i: f["evidenced_cause"] for i, f in ok.items()}, "findings": findings}, indent=1), encoding="utf-8")
     log(submit=n)
     print("Received." if done else "Fix these and submit every item again:\\n" + "\\n".join(problems))
 '''
@@ -56,9 +56,9 @@ Commands, run with the Bash tool:
 - cd "{here}" && python tool.py query "SELECT ..."
 - cd "{here}" && python tool.py submit findings.json   (at most 3 attempts; it reports findings that fail the checks)
 
-Where TASK.md says to call submit_findings, write findings.json in that folder and run the submit command. Format: {{"findings": [{{"item_ids": ["..."], "cause": "...", "explanation": "two sentences at most", "tie_out_sql": "SELECT ... or empty string"}}]}}
+Where TASK.md says to call submit_findings, write findings.json in that folder and run the submit command. Format: {{"findings": [{{"item_ids": ["..."], "variance_amount_minor": 0, "evidenced_cause": "...", "evidence": [{{"record_id": "...", "quote": "..."}}], "suspected_cause": "a guess or empty string", "explanation": "two sentences at most", "tie_out_sql": "SELECT ... or empty string"}}]}}
 
-Allowed causes: {offsetting} (these five are offsetting causes), {other}, insufficient_evidence.
+Allowed values of evidenced_cause: {offsetting} (these five are offsetting causes), {other}, insufficient_evidence.
 
 Use at most 30 queries. When the tool prints "Received.", stop and reply with one line saying it was submitted.
 """
