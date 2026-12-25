@@ -6,7 +6,7 @@ from types import SimpleNamespace as NS
 
 from stuckmoney import faults
 from stuckmoney.investigate import IDK, ReadOnly, investigate, review
-from stuckmoney.pipeline import HARMLESS, make_case, score, sql_answers
+from stuckmoney.pipeline import HARMLESS, ROOT, make_case, score, sql_answers
 from stuckmoney.simulate import Ledger
 from stuckmoney.world import add_days
 
@@ -215,7 +215,7 @@ class Reports(unittest.TestCase):
     def test_every_report_agrees_with_the_classification(self):
         from stuckmoney.reports import run_reports
         for seed in (1, 2, 1001):
-            con, _ = make_case(seed, version=2)
+            con, _ = make_case(seed, version=3)
             r = {n: [dict(zip(c, x)) for x in rows] for n, (c, rows) in run_reports(con).items()}
             todo = {i for i, c in sql_answers(con).items() if c not in HARMLESS}
             self.assertEqual({w["item_id"] for w in r["worklist"]}, todo)
@@ -257,6 +257,45 @@ class PartPaymentRule(unittest.TestCase):
             v1, v2 = (sql_answers(make_case(seed, version=v)[0]) for v in (1, 2))
             for i in v1:
                 self.assertTrue(v1[i] == v2[i] or (v1[i] == IDK and v2[i] == "partial_settlement"))
+
+
+class NettedRefundRule(unittest.TestCase):
+    def classify(self, *changes):
+        """Three hand-made open items; each change edits them before the rule runs."""
+        con = sqlite3.connect(":memory:")
+        con.execute("""CREATE TABLE classified (item_id, account, business, rail, currency, balance_minor,
+                       n_entries, cause, detail)""")
+        row = lambda i, account, amount, n: (i, account, "biz_sg1", "sg_card", "SGD", amount, n, "unexplained", None)
+        con.executemany("INSERT INTO classified VALUES (?,?,?,?,?,?,?,?,?)",
+                        [row("pay", "partner_clearing", 3000, 2), row("refund", "refund_clearing", -3000, 1),
+                         row("unrelated", "refund_clearing", -999, 1)])
+        for sql in changes:
+            con.execute(sql)
+        con.executescript((ROOT / "sql/checks_v3.sql").read_text(encoding="utf-8"))
+        return {i: d for i, d in con.execute("SELECT item_id, detail FROM classified WHERE cause = 'refund_netted'")}
+
+    def test_finds_the_pair_and_names_the_other_side(self):
+        self.assertEqual(self.classify(), {"pay": "offsets refund", "refund": "offsets pay"})
+
+    def test_does_not_guess_between_two_refunds_or_two_payments(self):
+        copy = "INSERT INTO classified SELECT item_id || '2', account, business, rail, currency, balance_minor, " \
+               "n_entries, cause, detail FROM classified WHERE item_id = '{}'"
+        for item in ("refund", "pay"):
+            self.assertEqual(self.classify(copy.format(item)), {}, item)
+
+    def test_everything_must_match(self):
+        for change in ("balance_minor = -2999", "business = 'biz_sg2'", "rail = 'paynow'", "currency = 'JPY'",
+                       "cause = 'in_flight'"):
+            self.assertEqual(self.classify(f"UPDATE classified SET {change} WHERE item_id = 'refund'"), {}, change)
+
+    def test_partner_must_have_paid_something(self):
+        self.assertEqual(self.classify("UPDATE classified SET n_entries = 1 WHERE item_id = 'pay'"), {})
+
+    def test_version_3_only_touches_unexplained_items(self):
+        for seed in range(1, 6):
+            v2, v3 = (sql_answers(make_case(seed, version=v)[0]) for v in (2, 3))
+            for i in v2:
+                self.assertTrue(v2[i] == v3[i] or (v2[i] == IDK and v3[i] == "refund_netted"))
 
 
 class HarderTest(unittest.TestCase):

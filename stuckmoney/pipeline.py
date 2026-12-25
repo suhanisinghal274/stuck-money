@@ -23,14 +23,15 @@ def database(path=":memory:"):
 
 
 def run_checks(con, version=1):
-    """Version 1 is the frozen rule set behind the published results. Version 2 adds part payments."""
+    """Version 1 is the frozen rule set behind the published results. Version 2 adds part payments,
+    version 3 adds refunds netted out of a settlement."""
     con.executescript((ROOT / "sql/checks.sql").read_text(encoding="utf-8"))
     for view in ("check_unbalanced_events", "check_impossible_disputes"):
         bad = con.execute(f"SELECT COUNT(*) FROM {view}").fetchone()[0]
         if bad:
             raise ValueError(f"{view}: {bad} rows; fix the ledger before investigating balances")
-    if version >= 2:
-        con.executescript((ROOT / "sql/checks_v2.sql").read_text(encoding="utf-8"))
+    for v in range(2, version + 1):
+        con.executescript((ROOT / f"sql/checks_v{v}.sql").read_text(encoding="utf-8"))
 
 
 def make_case(seed, path=":memory:", faults=True, memos=True, version=1):

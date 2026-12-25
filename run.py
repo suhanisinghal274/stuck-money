@@ -10,6 +10,7 @@ from stuckmoney.pipeline import (ROOT, database, holiday_effect, make_case, run_
 
 TEST = range(1001, 1021)      # not looked at until sql/checks.sql was frozen
 TEST_V2 = range(1021, 1041)   # not looked at until sql/checks_v2.sql was frozen
+TEST_V3 = range(1056, 1076)   # not looked at until sql/checks_v3.sql was frozen
 RUNS = ROOT / "results/claude_runs.json"
 
 
@@ -37,21 +38,22 @@ def test_sql(a):
     print(f"  late flags on healthy items: {naive} ignoring holidays, {real} with the holiday calendar")
 
 
-def test_sql_v2(a):
-    """Does the part-payment rule help, and does it stay quiet when the partner's note is missing?"""
+def test_new_rule(a):
+    """Does a new rule help, and what does it do when the partner's notes are missing?"""
+    new, cause, fresh = a.rule
     out = {}
     for name, memos in (("with_notes", True), ("without_notes", False)):
         out[name] = {}
-        for v in (1, 2):
+        for v in (new - 1, new):
             results = []
-            for s in ([*range(1, 21)] if a.dev else TEST_V2):
+            for s in ([*range(1, 21)] if a.dev else fresh):
                 con, key = make_case(s, memos=memos, version=v)
                 results.append((key, sql_answers(con)))
             out[name][f"v{v}"] = score(results)
             show(f"{name.replace('_', ' ')}, version {v}", out[name][f"v{v}"])
-            print(f"  part payments found         {out[name][f'v{v}']['by_cause'].get('partial_settlement', 'none labelled')}")
+            print(f"  {cause:<27} {out[name][f'v{v}']['by_cause'].get(cause, 'none labelled')}")
     if not a.dev:
-        save(ROOT / "results/sql_v2.json", out)
+        save(ROOT / f"results/sql_v{new}.json", out)
 
 
 def claude(a):
@@ -199,9 +201,9 @@ def chart(a):
 
 
 def report(a):
-    """Finance reports for one ledger, using every rule (version 2)."""
+    """Finance reports for one ledger, using every rule (version 3)."""
     from stuckmoney.reports import dashboard, run_reports, save_csv
-    con, _ = make_case(a.seed, version=2)
+    con, _ = make_case(a.seed, version=3)
     reports = run_reports(con)
     save_csv(reports, ROOT / "outputs")
     day = con.execute("SELECT day FROM as_of").fetchone()[0]
@@ -228,9 +230,11 @@ if __name__ == "__main__":
     x.add_argument("--seed", type=int, default=1)
     x.set_defaults(fn=demo)
     sub.add_parser("test-sql", help="score the SQL controls on the held-out ledgers").set_defaults(fn=test_sql)
-    x = sub.add_parser("test-sql-v2", help="score the added part-payment rule on 20 fresh ledgers")
-    x.add_argument("--dev", action="store_true", help="use development ledgers and save nothing")
-    x.set_defaults(fn=test_sql_v2)
+    for v, cause, what, fresh in ((2, "partial_settlement", "part-payment", TEST_V2),
+                                  (3, "refund_netted", "netted-refund", TEST_V3)):
+        x = sub.add_parser(f"test-sql-v{v}", help=f"score the added {what} rule on 20 fresh ledgers")
+        x.add_argument("--dev", action="store_true", help="use development ledgers and save nothing")
+        x.set_defaults(fn=test_new_rule, rule=(v, cause, fresh))
     x = sub.add_parser("claude", help="investigate unexplained items (needs an API key, costs money)")
     x.add_argument("--ledgers", type=int, default=20)
     x.add_argument("--budget", type=float, default=5.0, help="stop after this many US dollars")

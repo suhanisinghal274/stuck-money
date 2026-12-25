@@ -55,6 +55,7 @@ SELECT item_id, currency, balance_minor, due_on, days_late, cause,
        COALESCE(detail, 'no rule matched') AS evidence,
        CASE WHEN cause = 'unexplained' THEN 'none'
             WHEN cause = 'partial_settlement' THEN 'sql/checks_v2.sql'
+            WHEN cause = 'refund_netted' THEN 'sql/checks_v3.sql'
             ELSE 'sql/checks.sql' END AS decided_by,
        a.day AS decided_as_of,
        CASE WHEN cause = 'unexplained' THEN 'needs investigation'
