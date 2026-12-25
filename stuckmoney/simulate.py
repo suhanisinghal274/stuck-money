@@ -220,11 +220,10 @@ class Ledger:
           [(f"nt_{i:02d}", d.isoformat(), s, b) for i, (d, s, b) in enumerate(sorted(self.notices), 1)])
         q("INSERT INTO producer_events VALUES (?,?,?,?,?,?)",
           [(k, v[0], v[1].isoformat(), *v[2:]) for k, v in self.producers.items()])
-        for e in self.events:
-            con.execute("INSERT INTO ledger_events VALUES (?,?,?,?)",
-                        (e["event_id"], e["producer_id"], e["kind"], e["day"].isoformat()))
-            q("INSERT INTO ledger_entries (event_id,account,is_clearing,business,rail,currency,reference,"
-              "direction,amount_minor) VALUES (?,?,?,?,?,?,?,?,?)",
-              [(e["event_id"], a, a.endswith("_clearing"), e["business"], e["rail"], e["ccy"], e["ref"], s, m)
-               for a, s, m in e["legs"]])
+        q("INSERT INTO ledger_events VALUES (?,?,?,?)",
+          [(e["event_id"], e["producer_id"], e["kind"], e["day"].isoformat()) for e in self.events])
+        q("INSERT INTO ledger_entries (event_id,account,is_clearing,business,rail,currency,reference,"
+          "direction,amount_minor) VALUES (?,?,?,?,?,?,?,?,?)",
+          ((e["event_id"], a, a.endswith("_clearing"), e["business"], e["rail"], e["ccy"], e["ref"], s, m)
+           for e in self.events for a, s, m in e["legs"]))
         con.commit()

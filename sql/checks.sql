@@ -1,6 +1,8 @@
 -- The controls. Read top to bottom: integrity, then open balances, then one
 -- view per known cause, then a single classification.
 -- Sign convention: balance = debits - credits.
+-- The three large summaries (open_items, open_items_due, producer_vs_ledger) are tables, not
+-- views: several checks read them, and a view would regroup the whole ledger each time.
 
 ------------------------------------------------------------------ integrity
 -- Every event must balance, in each currency. Any row here is a broken posting.
@@ -20,7 +22,7 @@ WHERE r.supports_disputes = 0;
 -------------------------------------------------------------- open balances
 -- CLEARING: a clearing account should return to zero for each business and
 -- reference. Whatever is left over is money we cannot yet account for.
-CREATE VIEW open_items AS
+CREATE TABLE open_items AS
 SELECT account || '|' || business || '|' || reference AS item_id,
        account, business, reference, rail, currency,
        SUM(CASE direction WHEN 'debit' THEN amount_minor ELSE -amount_minor END) AS balance_minor,
@@ -30,12 +32,13 @@ FROM ledger_entries JOIN ledger_events USING (event_id)
 WHERE is_clearing = 1
 GROUP BY account, business, reference, rail, currency
 HAVING balance_minor <> 0;
+CREATE INDEX ix_open_ref ON open_items (account, reference);
 
 -- TIMELINESS: when should each item have cleared?
 -- A business-day clock that starts on a closed day starts on the next open day,
 -- which is why a closed start day adds one to the index we look for.
 -- due_ignoring_holidays is what a calendar without public holidays would say.
-CREATE VIEW open_items_due AS
+CREATE TABLE open_items_due AS
 SELECT o.*,
        CASE s.day_type
          WHEN 'calendar' THEN date(o.opened_on, '+' || s.days || ' day')
@@ -76,7 +79,7 @@ WHERE i.account = 'partner_clearing' AND i.n_entries = 1 AND i.balance_minor > 0
 
 -- COMPLETENESS (events): compare every upstream event with the ledger.
 -- posted = 0 is a missing event, posted > 1 is a duplicate.
-CREATE VIEW producer_vs_ledger AS
+CREATE TABLE producer_vs_ledger AS
 SELECT p.producer_id, p.event_type, p.reference, p.clearing_account, p.clearing_delta_minor,
        COUNT(DISTINCT e.event_id) AS posted,
        COALESCE(SUM(CASE l.direction WHEN 'debit' THEN l.amount_minor
@@ -85,6 +88,7 @@ FROM producer_events p
 LEFT JOIN ledger_events e USING (producer_id)
 LEFT JOIN ledger_entries l ON l.event_id = e.event_id AND l.account = p.clearing_account
 GROUP BY p.producer_id;
+CREATE INDEX ix_pvl_ref ON producer_vs_ledger (reference, clearing_account);
 
 CREATE VIEW check_missing_event AS
 SELECT i.item_id, 'missing_ledger_event' AS cause,

@@ -107,9 +107,10 @@ def export(a):
 
 
 def compare_code(a):
-    """Re-score the saved Claude Code runs. The two rounds are different tests, so they are never added up."""
+    """Re-score the saved Claude Code runs. The rounds are different tests, so they are never added up."""
     out = {}
-    for name, memos in (("with_notes", True), ("without_notes", False)):
+    for name, memos in (("with_notes", True), ("without_notes", False),
+                        ("round2_rerun", False), ("notes_fresh", True)):
         runs = json.loads((ROOT / f"results/claude_code_{name}.json").read_text(encoding="utf-8"))
         sql, both, only = [], [], []
         for s, r in runs.items():
@@ -121,6 +122,7 @@ def compare_code(a):
         out[name] = dict(ledgers=sorted(map(int, runs)), sql_only=score(sql), sql_plus_claude=score(both),
                          items_given_to_claude=score(only),
                          not_submitted=sum(r["log"]["status"] != "submitted" for r in runs.values()),
+                         rejected_by_checks=sum(len(r["log"]["rejected"]) for r in runs.values()),
                          models=sorted({m for r in runs.values() for m in r["log"]["models"]}))
         c = out[name]["items_given_to_claude"]
         print(f"\n== {name.replace('_', ' ')}: Claude got {c['correct']} of {c['items']} unexplained items right")
@@ -141,6 +143,13 @@ def friend(a):
     con.executescript((ROOT / "friend/faults.sql").read_text(encoding="utf-8"))
     con.commit()
     run_checks(con)
+    if a.blind:
+        rows = con.execute("""SELECT item_id, balance_minor, currency, cause, detail FROM classified
+                              WHERE cause NOT IN ('in_flight','holiday_delay') ORDER BY item_id""").fetchall()
+        with open(ROOT / "results/friend_blind.csv", "w", encoding="utf-8", newline="") as f:
+            csv.writer(f, lineterminator="\n").writerows([("item_id", "balance_minor", "currency", "cause", "detail"), *rows])
+        print(f"{len(rows)} items need attention. Answers saved to results/friend_blind.csv. The key was not read.")
+        return
     key = ledger.answer_key()
     bal = {i: (b, c) for i, b, c in con.execute("SELECT item_id, balance_minor, currency FROM open_items")}
     with open(ROOT / "friend/key.csv", encoding="utf-8", newline="") as f:
@@ -163,6 +172,14 @@ def friend(a):
     save(ROOT / f"results/friend_{'claude' if a.claude else 'sql'}.json",
          dict(score=out, log=log, answers={i: [truth[i]["cause"], answers[i]] for i in planted}))
     show("Friend's faults", out)
+
+
+def bench(a):
+    """Time the SQL controls at scale."""
+    from stuckmoney.benchmark import benchmark
+    out = benchmark(a.per_day, ROOT / "build/bench.db")
+    save(ROOT / "build/benchmark.json", out)
+    print(json.dumps(out, indent=2))
 
 
 def chart(a):
@@ -217,6 +234,9 @@ if __name__ == "__main__":
     x.add_argument("--no-notes", action="store_true", help="blank the partner's notes (harder)")
     x.set_defaults(fn=export)
     sub.add_parser("compare-code", help="re-score the saved Claude Code runs").set_defaults(fn=compare_code)
+    x = sub.add_parser("benchmark", help="time the SQL controls on about a million ledger entries")
+    x.add_argument("--per-day", type=int, default=1500, help="payments per rail per day")
+    x.set_defaults(fn=bench)
     x = sub.add_parser("chart", help="redraw docs/stuck_money.svg")
     x.add_argument("--seed", type=int, default=1001)
     x.set_defaults(fn=chart)
@@ -225,6 +245,7 @@ if __name__ == "__main__":
     x.set_defaults(fn=report)
     x = sub.add_parser("friend", help="score faults planted by someone else")
     x.add_argument("--start", action="store_true", help="only write the clean ledger")
+    x.add_argument("--blind", action="store_true", help="save the SQL answers without reading key.csv")
     x.add_argument("--claude", action="store_true")
     x.add_argument("--seed", type=int, default=5000)
     x.set_defaults(fn=friend)

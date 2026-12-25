@@ -21,8 +21,9 @@ def _settled(L, rail=None):
             and (rail is None or L.payments[l["ref"]]["rail"] == rail)]
 
 
-def _drop_event(L, producer_id):
-    L.events = [e for e in L.events if e["producer_id"] != producer_id]
+def _drop_event(L, *producer_ids):
+    gone = set(producer_ids)
+    L.events = [e for e in L.events if e["producer_id"] not in gone]
 
 
 def _drop_line(L, line_id):
@@ -48,8 +49,10 @@ def _clean_file(L, min_lines=3):
 # ---- faults the SQL checks have a rule for ---------------------------------
 def missing_partner_file(L):
     f, lines = _clean_file(L)
+    _drop_event(L, *(i for i, _ in lines))
     for i, _ in lines:
-        _drop_line(L, i)
+        L.producers.pop(i)
+        L.lines.pop(i)
     L.files.pop(f)
     _mark(L, "missing_partner_file", [_key(L, r) for _, r in lines])
 
@@ -102,20 +105,23 @@ def fee_change(L):
         more = bps(ln["gross"], extra)
         if L.files[ln["file"]][1] < since or not more:
             continue
-        _drop_event(L, i)
         ln["fee"] += more
         ln["net"] -= more
+        hit.append((i, pid))
+    _drop_event(L, *(i for i, _ in hit))
+    for i, _ in hit:
         L.settle(i)
-        hit.append(_key(L, pid))
+    hit = [_key(L, pid) for _, pid in hit]
     if hit:
         _mark(L, "fee_change", hit)
         L.notices.append((since, f"{rail} partner", f"Revised pricing applies to settlements from {since}."))
 
 
 def payout_total_wrong(L):
+    confirmed = {e["ref"] for e in L.events if e["kind"] == "payout_confirmed"}
     pool = [e for e in L.events if e["kind"] == "payout_initiated" and e["ref"] not in L.used
             and len(L.payout_items[e["ref"]]) > 1
-            and any(x["kind"] == "payout_confirmed" and x["ref"] == e["ref"] for x in L.events)]
+            and e["ref"] in confirmed]
     e = L.rng.choice(pool)
     short = e["legs"][0][2] - L.rng.choice(sorted(L.payout_items[e["ref"]].values()))
     e["legs"] = [(a, s, short) for a, s, _ in e["legs"]]

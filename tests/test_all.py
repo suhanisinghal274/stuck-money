@@ -126,6 +126,14 @@ class HowMuchVersusWhy(unittest.TestCase):
         self.assertEqual(ask(finding([item], bal + 1, IDK)), {})
 
 
+class Benchmark(unittest.TestCase):
+    def test_no_wrong_answers_on_a_larger_ledger(self):
+        from stuckmoney.benchmark import benchmark
+        out = benchmark(40, ":memory:")
+        self.assertGreater(out["rows"]["ledger_entries"], 20_000)
+        self.assertEqual((out["wrong_cause"], out["false_alarms"]), (0, 0))
+
+
 class Guard(unittest.TestCase):
     def setUp(self):
         self.con, self.key = make_case(2)

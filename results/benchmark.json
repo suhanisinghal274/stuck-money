@@ -1,0 +1,63 @@
+{
+  "rows": {
+    "payments": 167994,
+    "ledger_entries": 986011,
+    "partner_lines": 145487,
+    "producer_events": 334013
+  },
+  "open_items": 32011,
+  "machine": "Windows 11 laptop, SQLite 3.49.1",
+  "before": {
+    "seconds_all_checks": 86.0,
+    "runs": 1,
+    "seconds_reading_each_view_alone": {
+      "check_unbalanced_events": 2.12,
+      "check_impossible_disputes": 0.01,
+      "open_items": 7.22,
+      "open_items_due": 7.39,
+      "check_waiting": 7.24,
+      "check_missing_file": 4.7,
+      "producer_vs_ledger": 6.25,
+      "check_missing_event": 13.3,
+      "check_duplicate": 15.63,
+      "check_scale": 13.08,
+      "check_wrong_business": 7.28,
+      "check_fee": 4.46,
+      "check_payout_total": 0.01,
+      "check_wrong_reference": 8.56
+    }
+  },
+  "after": {
+    "seconds_all_checks": [
+      16.8,
+      18.5
+    ],
+    "runs": 2,
+    "steps": {
+      "open_items": 7.32,
+      "ix_open_ref": 0.02,
+      "open_items_due": 0.43,
+      "producer_vs_ledger": 8.3,
+      "ix_pvl_ref": 0.22,
+      "classified": 0.41,
+      "check_unbalanced_events": 2.13,
+      "check_impossible_disputes": 0.01
+    },
+    "seconds_reading_each_view_alone": {
+      "check_unbalanced_events": 2.1,
+      "check_impossible_disputes": 0.01,
+      "check_waiting": 0.04,
+      "check_missing_file": 0.04,
+      "check_missing_event": 0.02,
+      "check_duplicate": 0.03,
+      "check_scale": 0.04,
+      "check_wrong_business": 0.02,
+      "check_fee": 0.02,
+      "check_payout_total": 0.01,
+      "check_wrong_reference": 0.01
+    }
+  },
+  "same_answers": true,
+  "wrong_cause": 0,
+  "false_alarms": 0
+}
