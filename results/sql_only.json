@@ -1,0 +1,93 @@
+{
+  "ledgers": 20,
+  "items": 4088,
+  "correct": 3938,
+  "missed": 0,
+  "idk_said": 170,
+  "idk_right": 20,
+  "harmless": 3092,
+  "false_alarms": 0,
+  "incidents": 219,
+  "incidents_solved": 151,
+  "item_accuracy": 0.963307240704501,
+  "incident_accuracy": 0.6894977168949772,
+  "stuck_sgd": 133498,
+  "explained_sgd": 118085,
+  "share_explained": 0.8845441511786878,
+  "idk_precision": 0.11764705882352941,
+  "by_cause": {
+    "combined_settlement": [
+      0,
+      82
+    ],
+    "currency_scale": [
+      19,
+      19
+    ],
+    "duplicate_posting": [
+      227,
+      227
+    ],
+    "fee_change": [
+      288,
+      288
+    ],
+    "holiday_delay": [
+      628,
+      628
+    ],
+    "in_flight": [
+      2464,
+      2464
+    ],
+    "insufficient_evidence": [
+      20,
+      20
+    ],
+    "missing_ledger_event": [
+      15,
+      15
+    ],
+    "missing_partner_file": [
+      187,
+      187
+    ],
+    "partial_settlement": [
+      0,
+      22
+    ],
+    "payout_total_wrong": [
+      14,
+      14
+    ],
+    "refund_netted": [
+      0,
+      46
+    ],
+    "wrong_business": [
+      38,
+      38
+    ],
+    "wrong_reference": [
+      38,
+      38
+    ]
+  },
+  "by_currency_minor": {
+    "SGD": [
+      2661424,
+      3662872
+    ],
+    "MYR": [
+      5261438,
+      6699415
+    ],
+    "JPY": [
+      8904270,
+      9031883
+    ]
+  },
+  "false_late_without_holidays": 628,
+  "false_late_with_holidays": 0,
+  "seconds_per_ledger": 0.17
+}

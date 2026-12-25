@@ -117,6 +117,13 @@ def friend(a):
     show("Friend's faults", out)
 
 
+def chart(a):
+    from stuckmoney.chart import stuck_money
+    con, _ = make_case(a.seed)
+    (ROOT / "docs/stuck_money.svg").write_text(stuck_money(con, a.seed), encoding="utf-8")
+    print("Wrote docs/stuck_money.svg")
+
+
 def show(name, s):
     pct = lambda x: "n/a" if x is None else f"{x:.1%}"
     print(f"{name}: {s['ledgers']} ledgers, {s.get('items', 0)} open items\n"
@@ -139,6 +146,9 @@ if __name__ == "__main__":
     x.add_argument("--budget", type=float, default=5.0, help="stop after this many US dollars")
     x.set_defaults(fn=claude)
     sub.add_parser("compare", help="re-score saved Claude runs").set_defaults(fn=compare)
+    x = sub.add_parser("chart", help="redraw docs/stuck_money.svg")
+    x.add_argument("--seed", type=int, default=1001)
+    x.set_defaults(fn=chart)
     x = sub.add_parser("friend", help="score faults planted by someone else")
     x.add_argument("--start", action="store_true", help="only write the clean ledger")
     x.add_argument("--claude", action="store_true")
