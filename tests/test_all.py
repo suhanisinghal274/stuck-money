@@ -140,6 +140,40 @@ class Guard(unittest.TestCase):
         self.assertAlmostEqual(log["usd"], 4 * (1000 * 4 + 100 * 20) / 1e6)
 
 
+class PartPaymentRule(unittest.TestCase):
+    def ledger(self, change=None):
+        """Three part payments and nothing else, with an optional change to the partner's lines."""
+        from stuckmoney.pipeline import database, run_checks
+        L = Ledger(4).build()
+        for _ in range(3):
+            faults.partial_settlement(L)
+        con = database()
+        L.write(con)
+        if change:
+            con.execute(change)
+        run_checks(con, version=2)
+        planted = {i for i, k in L.answer_key().items() if k["cause"] == "partial_settlement"}
+        return planted, {i for i, c in sql_answers(con).items() if c == "partial_settlement"}
+
+    def test_finds_part_payments(self):
+        planted, found = self.ledger()
+        self.assertEqual(len(planted), 3)
+        self.assertEqual(found, planted)
+
+    def test_silent_without_the_note(self):
+        self.assertEqual(self.ledger("UPDATE partner_lines SET memo = NULL")[1], set())
+
+    def test_silent_when_amounts_disagree(self):
+        change = "UPDATE partner_lines SET gross_minor = gross_minor + 1 WHERE memo LIKE 'PART %'"
+        self.assertEqual(self.ledger(change)[1], set())
+
+    def test_version_2_only_touches_unexplained_items(self):
+        for seed in range(1, 4):
+            v1, v2 = (sql_answers(make_case(seed, version=v)[0]) for v in (1, 2))
+            for i in v1:
+                self.assertTrue(v1[i] == v2[i] or (v1[i] == IDK and v2[i] == "partial_settlement"))
+
+
 class HarderTest(unittest.TestCase):
     def test_no_notes_only_changes_part_payments(self):
         a, key = make_case(3)

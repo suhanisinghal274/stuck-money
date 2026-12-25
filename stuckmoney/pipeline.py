@@ -22,15 +22,18 @@ def database(path=":memory:"):
     return con
 
 
-def run_checks(con):
+def run_checks(con, version=1):
+    """Version 1 is the frozen rule set behind the published results. Version 2 adds part payments."""
     con.executescript((ROOT / "sql/checks.sql").read_text(encoding="utf-8"))
     for view in ("check_unbalanced_events", "check_impossible_disputes"):
         bad = con.execute(f"SELECT COUNT(*) FROM {view}").fetchone()[0]
         if bad:
             raise ValueError(f"{view}: {bad} rows; fix the ledger before investigating balances")
+    if version >= 2:
+        con.executescript((ROOT / "sql/checks_v2.sql").read_text(encoding="utf-8"))
 
 
-def make_case(seed, path=":memory:", faults=True, memos=True):
+def make_case(seed, path=":memory:", faults=True, memos=True, version=1):
     """Returns (connection, answer key). The key never enters the database.
 
     memos=False blanks the partner's notes, a harder test. Without its note a part
@@ -46,7 +49,7 @@ def make_case(seed, path=":memory:", faults=True, memos=True):
         ledger.truth = {k: (IDK if c == "partial_settlement" else c, i) for k, (c, i) in ledger.truth.items()}
     con = database(path)
     ledger.write(con)
-    run_checks(con)
+    run_checks(con, version)
     return con, ledger.answer_key()
 
 

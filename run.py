@@ -9,6 +9,7 @@ from stuckmoney.pipeline import (ROOT, database, holiday_effect, make_case, run_
                                  sql_answers)
 
 TEST = range(1001, 1021)      # not looked at until sql/checks.sql was frozen
+TEST_V2 = range(1021, 1041)   # not looked at until sql/checks_v2.sql was frozen
 RUNS = ROOT / "results/claude_runs.json"
 
 
@@ -34,6 +35,23 @@ def test_sql(a):
     save(ROOT / "results/sql_only.json", out)
     show("SQL only", out)
     print(f"  late flags on healthy items: {naive} ignoring holidays, {real} with the holiday calendar")
+
+
+def test_sql_v2(a):
+    """Does the part-payment rule help, and does it stay quiet when the partner's note is missing?"""
+    out = {}
+    for name, memos in (("with_notes", True), ("without_notes", False)):
+        out[name] = {}
+        for v in (1, 2):
+            results = []
+            for s in ([*range(1, 21)] if a.dev else TEST_V2):
+                con, key = make_case(s, memos=memos, version=v)
+                results.append((key, sql_answers(con)))
+            out[name][f"v{v}"] = score(results)
+            show(f"{name.replace('_', ' ')}, version {v}", out[name][f"v{v}"])
+            print(f"  part payments found         {out[name][f'v{v}']['by_cause'].get('partial_settlement', 'none labelled')}")
+    if not a.dev:
+        save(ROOT / "results/sql_v2.json", out)
 
 
 def claude(a):
@@ -171,6 +189,9 @@ if __name__ == "__main__":
     x.add_argument("--seed", type=int, default=1)
     x.set_defaults(fn=demo)
     sub.add_parser("test-sql", help="score the SQL controls on the held-out ledgers").set_defaults(fn=test_sql)
+    x = sub.add_parser("test-sql-v2", help="score the added part-payment rule on 20 fresh ledgers")
+    x.add_argument("--dev", action="store_true", help="use development ledgers and save nothing")
+    x.set_defaults(fn=test_sql_v2)
     x = sub.add_parser("claude", help="investigate unexplained items (needs an API key, costs money)")
     x.add_argument("--ledgers", type=int, default=20)
     x.add_argument("--budget", type=float, default=5.0, help="stop after this many US dollars")
