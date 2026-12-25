@@ -228,10 +228,6 @@ friend/                     kit for someone else to plant faults
 tests/                      25 tests, run on every push
 ```
 
-## Who did what
 
-**Suhani Singhal** chose the problem and the finance setting, had the project reviewed by others, and chose which criticisms to act on. The evidence split, the scale test and the peer test came from those reviews.
-
-**Claude Code** wrote the code, the SQL, the tests and this README, and ran the experiments.
 
 [MIT license](LICENSE)
