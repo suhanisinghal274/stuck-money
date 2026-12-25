@@ -145,7 +145,7 @@ The rule was committed before being scored on 20 fresh ledgers (3,787 open items
 | Confident but wrong | 0 | 0 |
 | Part payments claimed when notes are removed | 0 | 0 |
 
-The rule matches the wording my simulator uses ("PART 1 OF 2"). Real partners word this differently, so it would need their actual formats. All results above this section use version 1, which is unchanged.
+The rule matches the wording my simulator uses ("PART 1 OF 2"). Real partners word this differently, so it would need their actual formats. All results above this section use version 1, whose rules are unchanged.
 
 ## Scale
 
