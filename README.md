@@ -45,7 +45,20 @@ Claude (`claude-opus-5-6`) was given only the items SQL could not explain. It ra
 
 **How it was run.** Through Claude Code, with one fresh agent per ledger, not through the API, so there is no cost figure. Each agent was told to use only its own case folder, which held no answers. The logs of all 20 were checked and none opened the project code or answer keys. That is weaker than a locked-down environment. Each ledger was run once.
 
-Still to do: [faults planted by someone else](friend/README.md).
+## Version 2: turning a finding into a rule
+
+Part payments were the pattern Claude over-claimed, so they became a SQL rule ([sql/checks_v2.sql](sql/checks_v2.sql)). It needs two things: the partner's note says it is a part payment, and the open balance equals the payment minus what was settled. With no note, it stays silent.
+
+The rule was committed before being scored on 20 fresh ledgers (3,787 open items):
+
+| | Version 1 | Version 2 |
+|---|---|---|
+| Part payments found | 0 of 15 | 15 of 15 |
+| Incidents fully explained | 165 of 221 | 180 of 221 |
+| Confident but wrong | 0 | 0 |
+| Part payments claimed when notes are removed | 0 | 0 |
+
+The rule matches the wording my simulator uses ("PART 1 OF 2"). Real partners word this differently, so it would need their actual formats. All results above this section use version 1, which is unchanged.
 
 ## How it works
 
@@ -66,7 +79,7 @@ Still to do: [faults planted by someone else](friend/README.md).
    - A claim that fails becomes "I don't know". This checks the arithmetic, not whether the cause is right; the answer key does that.
    - It never posts a correction. A person decides.
 
-Three explainable fault types have no SQL rule on purpose: combined settlements, refunds netted off, and part payments. Each could become a rule once someone has seen it. The question is what happens the first time a new one appears.
+Three explainable fault types have no version 1 rule on purpose: combined settlements, refunds netted off, and part payments. Each can become a rule once someone has seen it, as part payments did in version 2. The question is what happens the first time a new one appears.
 
 ## Run it
 
@@ -76,6 +89,7 @@ Python 3.12, nothing to install:
 python run.py demo          # one ledger and what is stuck in it
 python run.py test-sql      # the SQL results above
 python run.py compare-code  # re-score the saved Claude runs
+python run.py test-sql-v2   # version 1 against version 2
 python -m unittest discover -s tests
 ```
 
@@ -83,6 +97,7 @@ To repeat the Claude test in Claude Code, use `python run.py export-cases FOLDER
 
 ## Limits
 
+- Every fault was planted by this project. A [kit for someone else to plant faults](friend/README.md) is included but has not been used yet.
 - All data is synthetic. [What is real and what is assumed](docs/ASSUMPTIONS.md).
 - There is no bank statement in the model, so it can't confirm that cash arrived.
 - No foreign exchange, reserves or partial payouts.
