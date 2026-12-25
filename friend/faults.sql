@@ -1,0 +1,3 @@
+-- Your faults go here. Example (remove the dashes to try it):
+-- DELETE FROM ledger_entries WHERE event_id = 'ev_XXXXXXXX';
+-- DELETE FROM ledger_events  WHERE event_id = 'ev_XXXXXXXX';

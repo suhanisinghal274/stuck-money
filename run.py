@@ -1,0 +1,148 @@
+"""Command line entry point. Run `python run.py --help`."""
+import argparse
+import csv
+import json
+import time
+from pathlib import Path
+
+from stuckmoney.pipeline import (ROOT, database, holiday_effect, make_case, run_checks, save, score,
+                                 sql_answers)
+
+TEST = range(1001, 1021)      # not looked at until sql/checks.sql was frozen
+RUNS = ROOT / "results/claude_runs.json"
+
+
+def demo(a):
+    con, _ = make_case(a.seed, ROOT / "build/demo.db")
+    print(f"Ledger {a.seed}, as of {con.execute('SELECT day FROM as_of').fetchone()[0]}. Saved to build/demo.db\n")
+    print(f"{'cause':<24}{'currency':<10}{'items':>6}{'net (minor)':>16}{'oldest late':>13}")
+    for r in con.execute("""SELECT cause, currency, COUNT(*), SUM(balance_minor), MAX(days_late)
+                            FROM classified GROUP BY 1,2 ORDER BY cause IN ('in_flight','holiday_delay'), 1, 2"""):
+        print(f"{r[0]:<24}{r[1]:<10}{r[2]:>6}{r[3]:>16,}{max(r[4], 0):>12}d")
+
+
+def test_sql(a):
+    results, naive, real, t = [], 0, 0, time.perf_counter()
+    for s in TEST:
+        con, key = make_case(s)
+        results.append((key, sql_answers(con)))
+        n, r = holiday_effect(con)
+        naive, real = naive + n, real + r
+    out = score(results)
+    out.update(false_late_without_holidays=naive, false_late_with_holidays=real,
+               seconds_per_ledger=round((time.perf_counter() - t) / len(TEST), 2))
+    save(ROOT / "results/sql_only.json", out)
+    show("SQL only", out)
+    print(f"  late flags on healthy items: {naive} ignoring holidays, {real} with the holiday calendar")
+
+
+def claude(a):
+    import anthropic
+    from stuckmoney.investigate import MODEL, investigate
+    runs = json.loads(RUNS.read_text(encoding="utf-8")) if RUNS.exists() else {}
+    client, spent = anthropic.Anthropic(), 0.0
+    for s in list(TEST)[:a.ledgers]:
+        if str(s) in runs:
+            continue
+        if spent >= a.budget:
+            print(f"Stopped at the ${a.budget} budget.")
+            break
+        con, _ = make_case(s)
+        answers, log = investigate(con, client, max_usd=min(1.0, a.budget - spent))
+        spent += log["usd"]
+        runs[str(s)] = dict(requested_model=MODEL, answers=answers, log=log)
+        save(RUNS, runs)
+        print(f"ledger {s}: {log['items']} items, {log['turns']} turns, ${log['usd']:.3f}, {log['status']}")
+    compare(a)
+
+
+def compare(a):
+    """Same ledgers, same answer key: SQL alone against SQL plus Claude."""
+    if not RUNS.exists():
+        raise SystemExit("No Claude run yet. See notebooks/claude_run.ipynb.")
+    runs = json.loads(RUNS.read_text(encoding="utf-8"))
+    sql, both = [], []
+    for s, r in runs.items():
+        con, key = make_case(int(s))
+        base = sql_answers(con)
+        sql.append((key, base))
+        both.append((key, {**base, **r["answers"]}))
+    n = sum(r["log"]["items"] for r in runs.values())
+    usd = sum(r["log"]["usd"] for r in runs.values())
+    out = dict(ledgers=sorted(map(int, runs)), sql_only=score(sql), sql_plus_claude=score(both),
+               investigated_items=n, usd=round(usd, 4), usd_per_100_items=round(100 * usd / n, 3) if n else None,
+               seconds_per_ledger=round(sum(r["log"]["seconds"] for r in runs.values()) / len(runs), 1),
+               forced_to_unknown=sum(r["log"].get("forced_to_unknown", 0) for r in runs.values()),
+               not_submitted=sum(r["log"]["status"] not in ("submitted", "nothing_to_do") for r in runs.values()),
+               models=sorted({m for r in runs.values() for m in r["log"]["models"]}))
+    save(ROOT / "results/comparison.json", out)
+    show("SQL only", out["sql_only"])
+    show("SQL + Claude", out["sql_plus_claude"])
+    print(f"  Claude: {n} items, ${usd:.2f} total, ${out['usd_per_100_items']} per 100 items, models {out['models']}")
+
+
+def friend(a):
+    """Score faults someone else planted. See friend/README.md."""
+    from stuckmoney.simulate import Ledger
+    ledger = Ledger(a.seed).build()
+    con = database(ROOT / "build/friend.db")
+    ledger.write(con)
+    if a.start:
+        print(f"Clean ledger {a.seed} written to build/friend.db. Now follow friend/README.md.")
+        return
+    con.executescript((ROOT / "friend/faults.sql").read_text(encoding="utf-8"))
+    con.commit()
+    run_checks(con)
+    key = ledger.answer_key()
+    bal = {i: (b, c) for i, b, c in con.execute("SELECT item_id, balance_minor, currency FROM open_items")}
+    with open(ROOT / "friend/key.csv", encoding="utf-8", newline="") as f:
+        planted = {r["item_id"]: r for r in csv.DictReader(f)}
+    unknown = [i for i in planted if i not in bal]
+    if unknown:
+        raise SystemExit(f"key.csv lists items that are not open: {unknown}")
+    unlisted = [i for i in bal if i not in planted and i not in key]
+    if unlisted:
+        raise SystemExit(f"these new open items are not in key.csv: {unlisted}")
+    truth = {i: dict(cause=planted[i]["cause"], incident=planted[i]["incident"], balance=b, currency=c)
+             if i in planted else key[i] for i, (b, c) in bal.items()}
+    answers, log = sql_answers(con), None
+    if a.claude:
+        import anthropic
+        from stuckmoney.investigate import investigate
+        extra, log = investigate(con, anthropic.Anthropic())
+        answers.update(extra)
+    out = score([(truth, answers)])
+    save(ROOT / f"results/friend_{'claude' if a.claude else 'sql'}.json",
+         dict(score=out, log=log, answers={i: [truth[i]["cause"], answers[i]] for i in planted}))
+    show("Friend's faults", out)
+
+
+def show(name, s):
+    pct = lambda x: "n/a" if x is None else f"{x:.1%}"
+    print(f"{name}: {s['ledgers']} ledgers, {s.get('items', 0)} open items\n"
+          f"  incidents fully explained   {s.get('incidents_solved', 0)}/{s.get('incidents', 0)} ({pct(s['incident_accuracy'])})\n"
+          f"  stuck money explained       SGD {s['explained_sgd']:,} of {s['stuck_sgd']:,} ({pct(s['share_explained'])})\n"
+          f"  confident but wrong         {s.get('wrong_cause', 0)} items\n"
+          f"  false alarms                {s.get('false_alarms', 0)} of {s.get('harmless', 0)} healthy items\n"
+          f"  'I don't know' was right    {s.get('idk_right', 0)}/{s.get('idk_said', 0)} ({pct(s['idk_precision'])})")
+
+
+if __name__ == "__main__":
+    p = argparse.ArgumentParser(description=__doc__)
+    sub = p.add_subparsers(dest="cmd", required=True)
+    x = sub.add_parser("demo", help="build one ledger and list what is stuck")
+    x.add_argument("--seed", type=int, default=1)
+    x.set_defaults(fn=demo)
+    sub.add_parser("test-sql", help="score the SQL controls on the held-out ledgers").set_defaults(fn=test_sql)
+    x = sub.add_parser("claude", help="investigate unexplained items (needs an API key, costs money)")
+    x.add_argument("--ledgers", type=int, default=20)
+    x.add_argument("--budget", type=float, default=5.0, help="stop after this many US dollars")
+    x.set_defaults(fn=claude)
+    sub.add_parser("compare", help="re-score saved Claude runs").set_defaults(fn=compare)
+    x = sub.add_parser("friend", help="score faults planted by someone else")
+    x.add_argument("--start", action="store_true", help="only write the clean ledger")
+    x.add_argument("--claude", action="store_true")
+    x.add_argument("--seed", type=int, default=5000)
+    x.set_defaults(fn=friend)
+    a = p.parse_args()
+    a.fn(a)
