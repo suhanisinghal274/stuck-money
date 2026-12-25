@@ -8,7 +8,7 @@ It covers three separate single-currency markets: Singapore (SGD), Malaysia (MYR
 
 | Question | Result |
 |---|---|
-| How much can fixed SQL rules explain? | 151 of 219 planted incidents, with 0 false alarms on 3,092 healthy items |
+| How much can fixed SQL rules explain? | Named the correct cause for 131 of 219 planted incidents, and correctly left 20 with no evidence unexplained. 0 false alarms on 3,092 healthy items |
 | Where did Claude fail? | 14 times it stated a likely cause as fact when the records gave no reason |
 | Was that fixed? | Yes in testing. On 10 ledgers it had never seen, it made 0 such mistakes and got 75 of 75 items right |
 | Can the evidence check be fooled? | It let 236 of 4,600 deliberately false claims through. After a fix, 0 |
@@ -81,10 +81,14 @@ Nothing here posts a correction. A person decides.
 
 | | SQL only |
 |---|---|
-| Incidents fully explained | 151 of 219 (68.9%) |
+| Correct cause named | 131 of 219 (59.8%) |
+| No evidence of a cause, correctly left unexplained | 20 of 219 |
+| Fault types with no rule, not explained | 68 of 219 |
 | Stuck money explained | 88.5% |
 | Confident but wrong | 0 items |
 | False alarms on healthy items | 0 of 3,092 |
+
+**How incidents are counted.** `run.py` and the saved results add the first two rows together and report 151 of 219 (68.9%) as "fully explained". The incident counts in the later tables are added up the same way.
 
 **The holiday calendar matters most.** Counting weekdays but ignoring public holidays would have marked 628 healthy items as late. With the calendar, none were.
 
@@ -165,7 +169,8 @@ The rule was committed before being scored on 20 more fresh ledgers (3,781 open 
 | | Version 2 | Version 3 |
 |---|---|---|
 | Netted-refund items found | 0 of 50 | 50 of 50 |
-| Incidents fully explained | 172 of 218 | 197 of 218 |
+| Correct cause named | 159 of 218 | 184 of 218 |
+| No evidence of a cause, correctly left unexplained | 13 of 218 | 13 of 218 |
 | Confident but wrong | 0 | 0 |
 | Items left for investigation, notes visible | 142 | 92 |
 
@@ -255,5 +260,11 @@ docs/                       incident memo, assumptions, charts
 friend/                     kit for someone else to plant faults
 tests/                      32 tests, run on every push
 ```
+
+## Who did what
+
+**Suhani Singhal** chose the problem and the finance setting, had the project reviewed by others, and chose which criticisms to act on. The evidence split, the scale test, the peer test, the unseen-ledger test and the netted-refund rule came from those reviews.
+
+**Claude Code** wrote the code, the SQL, the tests and this README, and ran the experiments.
 
 [MIT license](LICENSE)
