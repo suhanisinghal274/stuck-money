@@ -2,14 +2,16 @@
 
 [![Tests](https://github.com/suhanisinghal274/stuck-money/actions/workflows/ci.yml/badge.svg)](https://github.com/suhanisinghal274/stuck-money/actions/workflows/ci.yml)
 
-**SQL controls that find stuck payment money and say why, on a synthetic ledger covering Singapore, Malaysia and Japan. Claude investigates only what the SQL cannot explain.**
+**SQL controls that find stuck payment money and say why, on a synthetic ledger. Claude investigates only what the SQL cannot explain, and must cite a source record before naming a cause.**
 
-| Question | Result on test ledgers |
+It covers three separate single-currency markets: Singapore (SGD), Malaysia (MYR) and Japan (JPY). It does not model cross-border settlement or foreign exchange.
+
+| Question | Result |
 |---|---|
-| How much can fixed SQL rules explain? | 151 of 219 incidents, with 0 false alarms on 3,092 healthy items |
-| Does Claude help with the rest? | Yes: 50 of 50 items with the partner's notes, 106 of 120 without them |
+| How much can fixed SQL rules explain? | 151 of 219 planted incidents, with 0 false alarms on 3,092 healthy items |
 | Where did Claude fail? | 14 times it stated a likely cause as fact when the records gave no reason |
-| What changed because of that? | A new SQL rule, which found 15 of 15 part payments on fresh ledgers |
+| Was that fixed? | Yes on a re-run of the same 15 ledgers: 14 became 0, after "how much" and "why" were separated |
+| Does the SQL hold up at size? | 986,011 ledger entries: 86 s before one fix, 17 to 19 s after, same answers |
 
 ![Clearing account dashboard for one test ledger](docs/dashboard.svg)
 
@@ -41,7 +43,7 @@ flowchart LR
     E -- no --> G{SQL rule<br/>matches?}
     G -- yes --> H[Cause + evidence]
     G -- no --> I[Claude investigates<br/>read-only]
-    I --> J{Amounts<br/>tie out?}
+    I --> J{Amount ties out and<br/>a record says why?}
     J -- yes --> H
     J -- no --> K[I don't know]
     H --> L[A person approves the fix]
@@ -65,8 +67,8 @@ Three explainable fault types have no version 1 rule on purpose: combined settle
 | A payout doesn't match its payments | Payout total is recalculated from its items |
 | Two payments could match one credit | The rule refuses to guess |
 | Claude changes the data | Database access is read-only |
-| Claude makes up a number | Offsetting items must add to exactly zero; other causes are recalculated from source records |
-| Claude gives a plausible but unproven cause | **Not fully controlled.** The arithmetic check can't catch it. See the 14 misses below |
+| Claude makes up a number | Offsetting items must add to exactly zero; other amounts are recalculated from source records |
+| Claude gives a plausible but unproven cause | The cause needs a quote from a partner record about that payment, checked by code. A guess goes in a separate field. **Limit:** code confirms the quote is real, not that it means what Claude says |
 
 Nothing here posts a correction. A person decides.
 
@@ -99,15 +101,36 @@ Claude (`claude-opus-5-6`) was given only the items SQL could not explain. It ra
 | Incidents explained, SQL only | 34 of 53 | 133 of 166 |
 | Incidents explained, SQL + Claude | 53 of 53 | 152 of 166 |
 
-**Why two rounds.** Round 1 was too easy: notes such as "PART 1 OF 2" gave answers away. I removed the notes for the other 15 ledgers after seeing round 1, and set the new answer key before round 2 ran. They are different tests, so the scores should not be added together.
+**Why two rounds.** Round 1 was too easy: notes such as "PART 1 OF 2" gave answers away. The notes were removed from the other 15 ledgers after seeing round 1, and the new answer key was set before round 2 ran. They are different tests, so the scores should not be added together.
 
 **What went wrong in round 2.** All 14 misses are the same mistake. The partner paid 40%, 50% or 60% of a payment and nothing in the records said why. The answer key wanted "I don't know". Claude answered "part payment" 14 times out of 16, often noting that the records gave no reason. A part payment is what had been planted, so the guess was right, but it was stated as a finding. The arithmetic check could not catch this, because the amounts did add up.
 
-**What I would change.** Report "how much is missing" and "why" separately, and require a source record for the why.
-
 **What worked.** Without notes, Claude still matched every combined settlement and netted refund (90 of 90 items) from amounts, dates and businesses.
 
-**How it was run.** Through Claude Code, with one fresh agent per ledger, not through the API, so there is no cost figure. Each agent was told to use only its own case folder, which held no answers. The logs of all 20 were checked and none opened the project code or answer keys. That is weaker than a locked-down environment. Each ledger was run once.
+**How it was run.** Through Claude Code, with one fresh agent per ledger, not through the API, so there is no cost figure. Each agent was told to use only its own case folder, which held no answers. The logs of all 40 runs, including the re-run below, were checked and none opened the project code or answer keys. That is weaker than a locked-down environment. Each ledger was run once per version.
+
+## The fix: separate "how much" from "why"
+
+Every finding now answers two questions ([stuckmoney/investigate.py](stuckmoney/investigate.py)):
+
+| Field | Rule |
+|---|---|
+| `variance_amount_minor` | How much is missing. Must equal the ledger balance |
+| `evidenced_cause` | Why. The items offset to exactly zero, or a partner record about that payment is quoted word for word |
+| `suspected_cause` | A guess, labelled as one |
+
+The change was committed before the re-run.
+
+| | Round 2, original | Round 2, re-run | 5 new ledgers, notes visible |
+|---|---|---|---|
+| Unexplained items right | 106 of 120 | 120 of 120 | 50 of 50 |
+| Confident but wrong | **14** | **0** | 0 |
+| Part payments with no stated reason, left as "I don't know" | 2 of 16 | 16 of 16 | none in this set |
+| Part payments with a note, still identified | none in this set | none in this set | 4 of 4 |
+
+The code check rejected nothing in the re-run, so the change came from the new instructions and answer format. The check is a backstop that these runs did not need. Unit tests cover it.
+
+**Read this with care.** The fix was designed after seeing these 14 mistakes, and the re-run uses the same 15 ledgers. It shows this failure is fixed here, not that Claude never over-claims.
 
 ## Version 2: turning a finding into a rule
 
@@ -123,6 +146,28 @@ The rule was committed before being scored on 20 fresh ledgers (3,787 open items
 | Part payments claimed when notes are removed | 0 | 0 |
 
 The rule matches the wording my simulator uses ("PART 1 OF 2"). Real partners word this differently, so it would need their actual formats. All results above this section use version 1, which is unchanged.
+
+## Scale
+
+One ledger with 167,994 payments, 986,011 ledger entries and 32,011 open items, SQLite on a laptop:
+
+| Seconds | Before | After |
+|---|---|---|
+| **All checks together** | **86.0** | **16.8 and 18.5** (two runs) |
+| Missing events | 13.3 | 0.02 |
+| Wrong references | 8.6 | 0.01 |
+| Wrong business | 7.3 | 0.02 |
+| Normal waiting | 7.2 | 0.04 |
+
+Single checks were timed one at a time. After the fix they read summaries that are already built. [All timings](results/benchmark.json).
+
+**What was slow.** The query plan showed that each check regrouped the whole ledger again, because `open_items` and `producer_vs_ledger` were views.
+
+**The fix.** Those summaries are now computed once, stored as tables and indexed. No rule changed: old and new SQL gave the same answer for every item on this ledger and on all the test ledgers.
+
+**What is slow now.** Building the two summaries is most of the remaining time. In production they would be updated as entries arrive, not rebuilt.
+
+These timings are from one laptop, with synthetic data. `python run.py benchmark` repeats it.
 
 ## Finance reports (SQL)
 
@@ -147,6 +192,7 @@ python run.py report        # CSV reports and the dashboard
 python run.py test-sql      # the SQL results above
 python run.py compare-code  # re-score the saved Claude runs
 python run.py test-sql-v2   # version 1 against version 2
+python run.py benchmark     # about a million ledger entries, takes about a minute
 python -m unittest discover -s tests
 ```
 
@@ -154,10 +200,11 @@ To repeat the Claude test in Claude Code, use `python run.py export-cases FOLDER
 
 ## Limits
 
-- Every fault was planted by this project. A [kit for someone else to plant faults](friend/README.md) is included but has not been used yet.
+- Every fault was planted by this project. No one else has tested it yet. [Instructions for a blind test by pull request](friend/README.md) are ready.
 - All data is synthetic. [What is real and what is assumed](docs/ASSUMPTIONS.md).
 - There is no bank statement in the model, so it can't confirm that cash arrived.
-- No foreign exchange, reserves or partial payouts.
+- No foreign exchange, reserves, partial payouts, or currencies with three decimals such as KWD.
+- Claude is not needed for exact offsets. Combined settlements and netted refunds could become SQL rules, as part payments did.
 - The list of causes Claude chooses from includes the planted ones, which makes its task easier than real life.
 
 ## Repository
@@ -173,11 +220,18 @@ stuckmoney/pipeline.py      runs the checks and scores the answers
 stuckmoney/investigate.py   Claude's tools, limits and checks
 stuckmoney/offline.py       the same investigation through Claude Code
 stuckmoney/reports.py       CSV exports and dashboard
+stuckmoney/benchmark.py     timings at about a million entries
 results/                    scores and saved Claude answers
 outputs/                    reports for one ledger
 docs/                       incident memo, assumptions, charts
 friend/                     kit for someone else to plant faults
-tests/                      20 tests, run on every push
+tests/                      25 tests, run on every push
 ```
 
-Built with Claude Code, which wrote most of the code. [MIT license](LICENSE).
+## Who did what
+
+**Suhani Singhal** chose the problem and the finance setting, had the project reviewed by others, and chose which criticisms to act on. The evidence split, the scale test and the peer test came from those reviews.
+
+**Claude Code** wrote the code, the SQL, the tests and this README, and ran the experiments.
+
+[MIT license](LICENSE)

@@ -1,0 +1,598 @@
+{
+  "1041": {
+    "requested_model": "claude-opus-5-6",
+    "via": "claude-code",
+    "answers": {
+      "partner_clearing|UNMAPPED|BATCH3ES2SD": "combined_settlement",
+      "partner_clearing|UNMAPPED|BATCHY953EY": "combined_settlement",
+      "partner_clearing|UNMAPPED|py_VLF25UH5": "wrong_reference",
+      "partner_clearing|biz_jp1|py_3WRNJ65S": "partial_settlement",
+      "partner_clearing|biz_sg1|py_J5WHE7BC": "combined_settlement",
+      "partner_clearing|biz_sg1|py_UGBY7C3S": "combined_settlement",
+      "partner_clearing|biz_sg1|py_VL2F5UH5": "wrong_reference",
+      "partner_clearing|biz_sg3|py_3MA73XCU": "insufficient_evidence",
+      "partner_clearing|biz_sg3|py_BFYTWAZ3": "combined_settlement",
+      "partner_clearing|biz_sg3|py_DJZACZWE": "combined_settlement",
+      "partner_clearing|biz_sg3|py_RWGNAWUK": "refund_netted",
+      "refund_clearing|biz_sg3|re_R47DS7PT": "refund_netted"
+    },
+    "log": {
+      "items": 12,
+      "usd": null,
+      "models": [
+        "claude-opus-5-6"
+      ],
+      "queries": [
+        "SELECT l.*,f.rail,f.file_date FROM partner_lines l JOIN partner_files f USING(file_id) WHERE reference IN ('BATCH3ES2SD','BATCHY953EY','py_VLF25UH5','py_3WRNJ65S','py_J5WHE7BC','py_UGBY7C3S','py_VL2F5UH5','py_3MA73XCU','py_BFYTWAZ3','py_DJZACZWE','py_RWGNAWUK','re_R47DS7PT') OR (memo IS NOT NULL AND memo<>'')",
+        "SELECT * FROM partner_notices",
+        "SELECT * FROM payments WHERE payment_id IN ('py_3WRNJ65S','py_J5WHE7BC','py_UGBY7C3S','py_VL2F5UH5','py_3MA73XCU','py_BFYTWAZ3','py_DJZACZWE','py_RWGNAWUK')",
+        "SELECT * FROM refunds WHERE refund_id='re_R47DS7PT' OR payment_id IN ('py_3MA73XCU','py_3WRNJ65S','py_RWGNAWUK')",
+        "SELECT * FROM disputes WHERE payment_id IN ('py_3MA73XCU','py_3WRNJ65S')",
+        "SELECT * FROM producer_events WHERE reference IN ('py_3WRNJ65S','py_3MA73XCU','py_RWGNAWUK','re_R47DS7PT')",
+        "SELECT * FROM ledger_entries JOIN ledger_events USING(event_id) WHERE reference IN ('py_3WRNJ65S','py_3MA73XCU','py_RWGNAWUK','re_R47DS7PT')",
+        "SELECT * FROM rails",
+        "SELECT * FROM partner_files WHERE file_date BETWEEN '2026-10-16' AND '2026-10-21' AND rail='paynow'",
+        "SELECT * FROM merchants"
+      ],
+      "seconds": 16.6,
+      "status": "submitted",
+      "rejected": [],
+      "findings": [
+        {
+          "item_ids": [
+            "partner_clearing|UNMAPPED|BATCH3ES2SD",
+            "partner_clearing|biz_sg1|py_J5WHE7BC",
+            "partner_clearing|biz_sg1|py_UGBY7C3S"
+          ],
+          "variance_amount_minor": 0,
+          "evidenced_cause": "combined_settlement",
+          "evidence": [
+            {
+              "record_id": "ln_WZ79MN28",
+              "quote": "2 TXN KOPI LANE"
+            }
+          ],
+          "suspected_cause": "",
+          "explanation": "The partner settled two payments (12900 + 1290) as one 14190 batch line, which posted to UNMAPPED. The three items sum to zero in SGD.",
+          "tie_out_sql": ""
+        },
+        {
+          "item_ids": [
+            "partner_clearing|UNMAPPED|BATCHY953EY",
+            "partner_clearing|biz_sg3|py_BFYTWAZ3",
+            "partner_clearing|biz_sg3|py_DJZACZWE"
+          ],
+          "variance_amount_minor": 0,
+          "evidenced_cause": "combined_settlement",
+          "evidence": [
+            {
+              "record_id": "ln_DWAZ5B7E",
+              "quote": "2 TXN TANJONG FITNESS"
+            }
+          ],
+          "suspected_cause": "",
+          "explanation": "The partner settled two payments of one merchant (24900 + 12900) as one 37800 batch line, which posted to UNMAPPED. The three items sum to zero in SGD.",
+          "tie_out_sql": ""
+        },
+        {
+          "item_ids": [
+            "partner_clearing|UNMAPPED|py_VLF25UH5",
+            "partner_clearing|biz_sg1|py_VL2F5UH5"
+          ],
+          "variance_amount_minor": 0,
+          "evidenced_cause": "wrong_reference",
+          "evidence": [
+            {
+              "record_id": "ln_WTKY9QC7",
+              "quote": "py_VLF25UH5"
+            }
+          ],
+          "suspected_cause": "",
+          "explanation": "The partner line carries py_VLF25UH5, a transposition of py_VL2F5UH5, so the settlement posted to UNMAPPED. The two items sum to zero in SGD.",
+          "tie_out_sql": ""
+        },
+        {
+          "item_ids": [
+            "partner_clearing|biz_sg3|py_RWGNAWUK",
+            "refund_clearing|biz_sg3|re_R47DS7PT"
+          ],
+          "variance_amount_minor": 0,
+          "evidenced_cause": "refund_netted",
+          "evidence": [
+            {
+              "record_id": "ln_YT6RZ476",
+              "quote": "NET OF RFND"
+            }
+          ],
+          "suspected_cause": "",
+          "explanation": "The partner deducted refund re_R47DS7PT (8800) from the settlement of py_RWGNAWUK, paying 17600 of 26400. The two items sum to zero in SGD.",
+          "tie_out_sql": ""
+        },
+        {
+          "item_ids": [
+            "partner_clearing|biz_jp1|py_3WRNJ65S"
+          ],
+          "variance_amount_minor": 2160,
+          "evidenced_cause": "partial_settlement",
+          "evidence": [
+            {
+              "record_id": "ln_MRM4B24T",
+              "quote": "PART 1 OF 2"
+            }
+          ],
+          "suspected_cause": "",
+          "explanation": "The partner settled 1440 of 3600 JPY and marked the line as part 1 of 2. The remaining 2160 has not arrived.",
+          "tie_out_sql": "SELECT p.gross_minor - (SELECT SUM(l.gross_minor) FROM partner_lines l WHERE l.reference = p.payment_id) FROM payments p WHERE p.payment_id = 'py_3WRNJ65S'"
+        },
+        {
+          "item_ids": [
+            "partner_clearing|biz_sg3|py_3MA73XCU"
+          ],
+          "variance_amount_minor": 4500,
+          "evidenced_cause": "insufficient_evidence",
+          "evidence": [],
+          "suspected_cause": "The partner may have left this payment out of its 2026-10-19 paynow file; ask the paynow partner.",
+          "explanation": "The 2026-10-19 paynow file exists but no partner line or notice mentions this payment. The records do not state why it is unsettled.",
+          "tie_out_sql": ""
+        }
+      ],
+      "forced_to_unknown": 0
+    }
+  },
+  "1042": {
+    "requested_model": "claude-opus-5-6",
+    "via": "claude-code",
+    "answers": {
+      "partner_clearing|UNMAPPED|BATCH2VWBZJ": "combined_settlement",
+      "partner_clearing|UNMAPPED|BATCHT6TBSP": "combined_settlement",
+      "partner_clearing|biz_sg1|py_QDC2Q2SU": "combined_settlement",
+      "partner_clearing|biz_sg1|py_VVT4QQ68": "combined_settlement",
+      "partner_clearing|biz_sg2|py_4PA4YS6C": "insufficient_evidence",
+      "partner_clearing|biz_sg4|py_KF7TJSP2": "combined_settlement",
+      "partner_clearing|biz_sg4|py_SUZ2WJCM": "combined_settlement",
+      "partner_clearing|biz_sg4|py_UKYP4SCZ": "combined_settlement"
+    },
+    "log": {
+      "items": 8,
+      "usd": null,
+      "models": [
+        "claude-opus-5-6"
+      ],
+      "queries": [
+        "SELECT l.*,f.rail,f.file_date FROM partner_lines l JOIN partner_files f USING(file_id) WHERE reference IN ('BATCH2VWBZJ','BATCHT6TBSP','py_QDC2Q2SU','py_VVT4QQ68','py_4PA4YS6C','py_KF7TJSP2','py_SUZ2WJCM','py_UKYP4SCZ')",
+        "SELECT * FROM payments WHERE payment_id IN ('BATCH2VWBZJ','BATCHT6TBSP','py_QDC2Q2SU','py_VVT4QQ68','py_4PA4YS6C','py_KF7TJSP2','py_SUZ2WJCM','py_UKYP4SCZ')",
+        "SELECT * FROM refunds WHERE payment_id IN ('BATCH2VWBZJ','BATCHT6TBSP','py_QDC2Q2SU','py_VVT4QQ68','py_4PA4YS6C','py_KF7TJSP2','py_SUZ2WJCM','py_UKYP4SCZ')",
+        "SELECT * FROM disputes WHERE payment_id IN ('BATCH2VWBZJ','BATCHT6TBSP','py_QDC2Q2SU','py_VVT4QQ68','py_4PA4YS6C','py_KF7TJSP2','py_SUZ2WJCM','py_UKYP4SCZ')",
+        "SELECT * FROM producer_events WHERE reference IN ('BATCH2VWBZJ','BATCHT6TBSP','py_QDC2Q2SU','py_VVT4QQ68','py_4PA4YS6C','py_KF7TJSP2','py_SUZ2WJCM','py_UKYP4SCZ')",
+        "SELECT e.*,v.event_type,v.event_date FROM ledger_entries e JOIN ledger_events v USING(event_id) WHERE reference='py_4PA4YS6C'",
+        "SELECT * FROM partner_notices WHERE body LIKE '%4PA4YS6C%' OR body LIKE '%BATCH%' OR body LIKE '%card%' OR body LIKE '%1736%' OR body LIKE '%17.36%'",
+        "SELECT * FROM rails",
+        "SELECT * FROM partner_notices ORDER BY received_on",
+        "SELECT * FROM merchants",
+        "SELECT l.*,p.business,p.gross_minor paid,p.captured_on FROM partner_lines l LEFT JOIN payments p ON p.payment_id=l.reference WHERE l.memo IS NOT NULL",
+        "SELECT 'refund',r.refund_id,r.payment_id,r.amount_minor,r.requested_on FROM refunds r JOIN payments p USING(payment_id) WHERE p.business='biz_sg2' AND r.amount_minor BETWEEN 1700 AND 1770 UNION ALL SELECT 'dispute',d.dispute_id,d.payment_id,d.amount_minor,d.opened_on FROM disputes d JOIN payments p USING(payment_id) WHERE d.amount_minor BETWEEN 1700 AND 1770",
+        "SELECT item_id,balance_minor,opened_on,due_on,cause,detail FROM classified WHERE ABS(balance_minor) IN (1736,11164,12900) OR (cause IS NULL)",
+        "SELECT l.line_id,l.reference,l.gross_minor,l.memo,f.file_date,p.gross_minor paid FROM partner_lines l JOIN partner_files f USING(file_id) LEFT JOIN payments p ON p.payment_id=l.reference WHERE f.rail='sg_card' AND (l.gross_minor<>p.gross_minor OR ABS(l.gross_minor)=1736)"
+      ],
+      "seconds": 18.4,
+      "status": "submitted",
+      "rejected": [],
+      "findings": [
+        {
+          "item_ids": [
+            "partner_clearing|UNMAPPED|BATCH2VWBZJ",
+            "partner_clearing|biz_sg4|py_KF7TJSP2",
+            "partner_clearing|biz_sg4|py_SUZ2WJCM",
+            "partner_clearing|biz_sg4|py_UKYP4SCZ"
+          ],
+          "variance_amount_minor": 0,
+          "evidenced_cause": "combined_settlement",
+          "evidence": [
+            {
+              "record_id": "ln_45MAKRJP",
+              "quote": "3 TXN ORCHID HOME"
+            }
+          ],
+          "suspected_cause": "",
+          "explanation": "The paynow partner settled three Orchid Home payments (25800 + 2990 + 590) as one line of 29380 under a batch reference. The four items add up to exactly zero in SGD.",
+          "tie_out_sql": ""
+        },
+        {
+          "item_ids": [
+            "partner_clearing|UNMAPPED|BATCHT6TBSP",
+            "partner_clearing|biz_sg1|py_QDC2Q2SU",
+            "partner_clearing|biz_sg1|py_VVT4QQ68"
+          ],
+          "variance_amount_minor": 0,
+          "evidenced_cause": "combined_settlement",
+          "evidence": [
+            {
+              "record_id": "ln_TYNX3QAH",
+              "quote": "2 TXN KOPI LANE"
+            }
+          ],
+          "suspected_cause": "",
+          "explanation": "The sg_card partner settled two Kopi Lane payments (38700 + 1290) as one line of 39990 under a batch reference. The three items add up to exactly zero in SGD.",
+          "tie_out_sql": ""
+        },
+        {
+          "item_ids": [
+            "partner_clearing|biz_sg2|py_4PA4YS6C"
+          ],
+          "variance_amount_minor": 1736,
+          "evidenced_cause": "insufficient_evidence",
+          "evidence": [],
+          "suspected_cause": "partial_settlement",
+          "explanation": "The partner line ln_5KCQ3D2X settled 11164 gross against a 12900 payment, leaving 1736 open. It has no memo, and no notice, refund or dispute states why, so ask the sg_card partner.",
+          "tie_out_sql": "SELECT p.gross_minor - (SELECT SUM(l.gross_minor) FROM partner_lines l WHERE l.reference = p.payment_id) FROM payments p WHERE p.payment_id = 'py_4PA4YS6C'"
+        }
+      ],
+      "forced_to_unknown": 0
+    }
+  },
+  "1043": {
+    "requested_model": "claude-opus-5-6",
+    "via": "claude-code",
+    "answers": {
+      "partner_clearing|UNMAPPED|BATCH8GP4DL": "combined_settlement",
+      "partner_clearing|biz_my3|py_CQDPHN35": "refund_netted",
+      "partner_clearing|biz_my3|py_NLV6EHDB": "combined_settlement",
+      "partner_clearing|biz_my3|py_QM7ZBJG2": "combined_settlement",
+      "partner_clearing|biz_sg2|py_E8CWDPYV": "partial_settlement",
+      "partner_clearing|biz_sg3|py_MCSPDJE7": "insufficient_evidence",
+      "partner_clearing|biz_sg4|py_3T5AWX99": "refund_netted",
+      "partner_clearing|biz_sg4|py_UFYAEZMK": "insufficient_evidence",
+      "refund_clearing|biz_my3|re_4EQ6RGNE": "refund_netted",
+      "refund_clearing|biz_sg4|re_7ALXJUGQ": "refund_netted"
+    },
+    "log": {
+      "items": 10,
+      "usd": null,
+      "models": [
+        "claude-opus-5-6"
+      ],
+      "queries": [
+        "SELECT l.*, f.rail, f.file_date FROM partner_lines l JOIN partner_files f USING(file_id) WHERE reference IN ('BATCH8GP4DL','py_CQDPHN35','py_NLV6EHDB','py_QM7ZBJG2','py_E8CWDPYV','py_MCSPDJE7','py_3T5AWX99','py_UFYAEZMK','re_4EQ6RGNE','re_7ALXJUGQ')",
+        "SELECT * FROM partner_notices",
+        "SELECT * FROM payments WHERE payment_id IN ('BATCH8GP4DL','py_CQDPHN35','py_NLV6EHDB','py_QM7ZBJG2','py_E8CWDPYV','py_MCSPDJE7','py_3T5AWX99','py_UFYAEZMK','re_4EQ6RGNE','re_7ALXJUGQ')",
+        "SELECT * FROM refunds WHERE refund_id IN ('BATCH8GP4DL','py_CQDPHN35','py_NLV6EHDB','py_QM7ZBJG2','py_E8CWDPYV','py_MCSPDJE7','py_3T5AWX99','py_UFYAEZMK','re_4EQ6RGNE','re_7ALXJUGQ') OR payment_id IN ('BATCH8GP4DL','py_CQDPHN35','py_NLV6EHDB','py_QM7ZBJG2','py_E8CWDPYV','py_MCSPDJE7','py_3T5AWX99','py_UFYAEZMK','re_4EQ6RGNE','re_7ALXJUGQ')",
+        "SELECT * FROM disputes WHERE payment_id IN ('BATCH8GP4DL','py_CQDPHN35','py_NLV6EHDB','py_QM7ZBJG2','py_E8CWDPYV','py_MCSPDJE7','py_3T5AWX99','py_UFYAEZMK','re_4EQ6RGNE','re_7ALXJUGQ')",
+        "SELECT * FROM producer_events WHERE reference IN ('BATCH8GP4DL','py_CQDPHN35','py_NLV6EHDB','py_QM7ZBJG2','py_E8CWDPYV','py_MCSPDJE7','py_3T5AWX99','py_UFYAEZMK','re_4EQ6RGNE','re_7ALXJUGQ')",
+        "SELECT l.*, e.event_type, e.event_date, e.producer_id FROM ledger_entries l JOIN ledger_events e USING(event_id) WHERE reference IN ('BATCH8GP4DL','py_CQDPHN35','py_NLV6EHDB','py_QM7ZBJG2','py_E8CWDPYV','py_MCSPDJE7','py_3T5AWX99','py_UFYAEZMK','re_4EQ6RGNE','re_7ALXJUGQ')",
+        "SELECT * FROM rails",
+        "SELECT l.*, f.rail, f.file_date FROM partner_lines l JOIN partner_files f USING(file_id) WHERE memo IS NOT NULL AND memo<>'' LIMIT 60",
+        "SELECT * FROM merchants",
+        "SELECT * FROM classified WHERE ABS(balance_minor) IN (1770,623,10560,49900,99800,12000,2990) OR business='UNMAPPED'",
+        "SELECT * FROM partner_lines WHERE reference NOT IN (SELECT payment_id FROM payments) AND reference NOT IN (SELECT refund_id FROM refunds) AND reference NOT IN (SELECT dispute_id FROM disputes) AND reference NOT IN (SELECT payout_id FROM payouts)",
+        "SELECT f.file_id, f.file_date, COUNT(l.line_id) n FROM partner_files f LEFT JOIN partner_lines l USING(file_id) WHERE f.rail='sg_card' AND f.file_date BETWEEN '2026-10-20' AND '2026-10-28' GROUP BY 1"
+      ],
+      "seconds": 20.6,
+      "status": "submitted",
+      "rejected": [],
+      "findings": [
+        {
+          "item_ids": [
+            "partner_clearing|UNMAPPED|BATCH8GP4DL",
+            "partner_clearing|biz_my3|py_NLV6EHDB",
+            "partner_clearing|biz_my3|py_QM7ZBJG2"
+          ],
+          "variance_amount_minor": 0,
+          "evidenced_cause": "combined_settlement",
+          "evidence": [
+            {
+              "record_id": "ln_97FJPVSM",
+              "quote": "2 TXN BATIK STUDIO"
+            }
+          ],
+          "suspected_cause": "",
+          "explanation": "The partner settled two MYR payments of 49900 as one batch line of 99800, booked to UNMAPPED. The three items add to zero.",
+          "tie_out_sql": ""
+        },
+        {
+          "item_ids": [
+            "partner_clearing|biz_my3|py_CQDPHN35",
+            "refund_clearing|biz_my3|re_4EQ6RGNE"
+          ],
+          "variance_amount_minor": 0,
+          "evidenced_cause": "refund_netted",
+          "evidence": [
+            {
+              "record_id": "ln_EWWMRUWV",
+              "quote": "NET OF RFND"
+            }
+          ],
+          "suspected_cause": "",
+          "explanation": "The partner deducted refund re_4EQ6RGNE (12000) from the settlement of py_CQDPHN35. The two items add to zero.",
+          "tie_out_sql": ""
+        },
+        {
+          "item_ids": [
+            "partner_clearing|biz_sg4|py_3T5AWX99",
+            "refund_clearing|biz_sg4|re_7ALXJUGQ"
+          ],
+          "variance_amount_minor": 0,
+          "evidenced_cause": "refund_netted",
+          "evidence": [
+            {
+              "record_id": "ln_43PX5M42",
+              "quote": "NET OF RFND"
+            }
+          ],
+          "suspected_cause": "",
+          "explanation": "The partner deducted refund re_7ALXJUGQ (2990) from the settlement of py_3T5AWX99. The two items add to zero.",
+          "tie_out_sql": ""
+        },
+        {
+          "item_ids": [
+            "partner_clearing|biz_sg2|py_E8CWDPYV"
+          ],
+          "variance_amount_minor": 10560,
+          "evidenced_cause": "partial_settlement",
+          "evidence": [
+            {
+              "record_id": "ln_M8377T8B",
+              "quote": "PART 1 OF 2"
+            }
+          ],
+          "suspected_cause": "",
+          "explanation": "The partner settled 7040 of 17600 and marked the line as part 1 of 2. No second part has been received.",
+          "tie_out_sql": "SELECT p.gross_minor - (SELECT SUM(l.gross_minor) FROM partner_lines l WHERE l.reference = p.payment_id) FROM payments p WHERE p.payment_id = 'py_E8CWDPYV'"
+        },
+        {
+          "item_ids": [
+            "partner_clearing|biz_sg3|py_MCSPDJE7"
+          ],
+          "variance_amount_minor": 623,
+          "evidenced_cause": "insufficient_evidence",
+          "evidence": [],
+          "suspected_cause": "Possibly a short settlement or an undisclosed deduction by the paynow partner; ask them about line ln_5CJ4YSZY.",
+          "explanation": "The partner reported gross 12277 against a captured 12900, with no memo or notice explaining the 623 gap.",
+          "tie_out_sql": ""
+        },
+        {
+          "item_ids": [
+            "partner_clearing|biz_sg4|py_UFYAEZMK"
+          ],
+          "variance_amount_minor": 1770,
+          "evidenced_cause": "insufficient_evidence",
+          "evidence": [],
+          "suspected_cause": "Possibly the sg_card partner left this payment out of its 2026-10-22 file; ask them for its settlement status.",
+          "explanation": "No partner line exists for this payment, and no notice mentions it.",
+          "tie_out_sql": ""
+        }
+      ],
+      "forced_to_unknown": 0
+    }
+  },
+  "1044": {
+    "requested_model": "claude-opus-5-6",
+    "via": "claude-code",
+    "answers": {
+      "partner_clearing|UNMAPPED|BATCH4HXQ4J": "combined_settlement",
+      "partner_clearing|biz_my2|py_SVM5QYXN": "refund_netted",
+      "partner_clearing|biz_my3|py_9XX8DA65": "refund_netted",
+      "partner_clearing|biz_sg2|py_J6EJAGBW": "insufficient_evidence",
+      "partner_clearing|biz_sg4|py_EZA7ND2P": "combined_settlement",
+      "partner_clearing|biz_sg4|py_G8LHQMVV": "combined_settlement",
+      "partner_clearing|biz_sg4|py_Z9B9XJLU": "combined_settlement",
+      "refund_clearing|biz_my2|re_6E8SWZHQ": "refund_netted",
+      "refund_clearing|biz_my3|re_68MBGJA2": "refund_netted"
+    },
+    "log": {
+      "items": 9,
+      "usd": null,
+      "models": [
+        "claude-opus-5-6"
+      ],
+      "queries": [
+        "SELECT l.*, f.rail, f.file_date FROM partner_lines l JOIN partner_files f USING(file_id) WHERE reference IN ('BATCH4HXQ4J','py_SVM5QYXN','py_9XX8DA65','py_J6EJAGBW','py_EZA7ND2P','py_G8LHQMVV','py_Z9B9XJLU','re_6E8SWZHQ','re_68MBGJA2')",
+        "SELECT * FROM partner_notices",
+        "SELECT p.*, r.partner_fee_bps, d.dispute_id, d.amount_minor, d.opened_on, f.refund_id, f.amount_minor, f.requested_on FROM payments p JOIN rails r USING(rail) LEFT JOIN disputes d USING(payment_id) LEFT JOIN refunds f USING(payment_id) WHERE payment_id IN ('py_SVM5QYXN','py_9XX8DA65','py_J6EJAGBW','py_EZA7ND2P','py_G8LHQMVV','py_Z9B9XJLU') OR refund_id IN ('re_6E8SWZHQ','re_68MBGJA2')",
+        "SELECT l.*, e.event_type, e.event_date FROM ledger_entries l JOIN ledger_events e USING(event_id) WHERE reference='py_J6EJAGBW'",
+        "SELECT l.reference,p.business,p.gross_minor,l.gross_minor,l.fee_minor,l.memo,f.file_date FROM partner_lines l JOIN partner_files f USING(file_id) LEFT JOIN payments p ON p.payment_id=l.reference WHERE f.rail='sg_card' AND (l.memo IS NOT NULL OR p.gross_minor<>l.gross_minor)",
+        "SELECT * FROM classified WHERE ABS(balance_minor)=198 OR (rail='sg_card' AND cause IS NULL) OR reference LIKE '%J6EJAGBW%'",
+        "SELECT 'r',refund_id,payment_id FROM refunds WHERE amount_minor=198 UNION ALL SELECT 'd',dispute_id,payment_id FROM disputes WHERE amount_minor=198 UNION ALL SELECT 'pe',producer_id,event_type||clearing_delta_minor FROM producer_events WHERE reference='py_J6EJAGBW' UNION ALL SELECT 'open',item_id,balance_minor FROM open_items WHERE ABS(balance_minor)=198"
+      ],
+      "seconds": 14.7,
+      "status": "submitted",
+      "rejected": [],
+      "findings": [
+        {
+          "item_ids": [
+            "partner_clearing|UNMAPPED|BATCH4HXQ4J",
+            "partner_clearing|biz_sg4|py_EZA7ND2P",
+            "partner_clearing|biz_sg4|py_G8LHQMVV",
+            "partner_clearing|biz_sg4|py_Z9B9XJLU"
+          ],
+          "variance_amount_minor": 0,
+          "evidenced_cause": "combined_settlement",
+          "evidence": [
+            {
+              "record_id": "ln_THY6C5DK",
+              "quote": "3 TXN ORCHID HOME"
+            }
+          ],
+          "suspected_cause": "",
+          "explanation": "PayNow settled three biz_sg4 payments (26400 + 12900 + 1290) as one 40590 batch line under BATCH4HXQ4J. The four balances add up to exactly zero in SGD.",
+          "tie_out_sql": ""
+        },
+        {
+          "item_ids": [
+            "partner_clearing|biz_my2|py_SVM5QYXN",
+            "refund_clearing|biz_my2|re_6E8SWZHQ"
+          ],
+          "variance_amount_minor": 0,
+          "evidenced_cause": "refund_netted",
+          "evidence": [
+            {
+              "record_id": "ln_465N8C3V",
+              "quote": "NET OF RFND"
+            }
+          ],
+          "suspected_cause": "",
+          "explanation": "The partner deducted refund re_6E8SWZHQ (18000) from the settlement of py_SVM5QYXN, paying 31900 against 49900. The two balances add up to exactly zero in MYR.",
+          "tie_out_sql": ""
+        },
+        {
+          "item_ids": [
+            "partner_clearing|biz_my3|py_9XX8DA65",
+            "refund_clearing|biz_my3|re_68MBGJA2"
+          ],
+          "variance_amount_minor": 0,
+          "evidenced_cause": "refund_netted",
+          "evidence": [
+            {
+              "record_id": "ln_ZU5RUGYT",
+              "quote": "NET OF RFND"
+            }
+          ],
+          "suspected_cause": "",
+          "explanation": "The partner deducted refund re_68MBGJA2 (6000) from the settlement of py_9XX8DA65, paying 17700 against 23700. The two balances add up to exactly zero in MYR.",
+          "tie_out_sql": ""
+        },
+        {
+          "item_ids": [
+            "partner_clearing|biz_sg2|py_J6EJAGBW"
+          ],
+          "variance_amount_minor": 198,
+          "evidenced_cause": "insufficient_evidence",
+          "evidence": [
+            {
+              "record_id": "ln_8RD7U3DN",
+              "quote": "py_J6EJAGBW"
+            }
+          ],
+          "suspected_cause": "Possibly an FX difference or a partial settlement by the card partner; ask the sg_card partner about line ln_8RD7U3DN.",
+          "explanation": "The partner reported gross 4302 against a captured 4500, leaving 198 open. The line has no memo and no notice gives a reason.",
+          "tie_out_sql": "SELECT p.gross_minor - l.gross_minor FROM payments p JOIN partner_lines l ON l.reference = p.payment_id WHERE p.payment_id = 'py_J6EJAGBW'"
+        }
+      ],
+      "forced_to_unknown": 0
+    }
+  },
+  "1045": {
+    "requested_model": "claude-opus-5-6",
+    "via": "claude-code",
+    "answers": {
+      "partner_clearing|UNMAPPED|BATCH6HSA6N": "combined_settlement",
+      "partner_clearing|UNMAPPED|BATCHNNQYL3": "combined_settlement",
+      "partner_clearing|biz_jp2|py_M9A2RKR8": "refund_netted",
+      "partner_clearing|biz_my2|py_QJXFKL3Z": "partial_settlement",
+      "partner_clearing|biz_my3|py_5FZZTCQ7": "partial_settlement",
+      "partner_clearing|biz_sg4|py_CDM6MQKV": "combined_settlement",
+      "partner_clearing|biz_sg4|py_FCGPX9ZT": "combined_settlement",
+      "partner_clearing|biz_sg4|py_KCNK2ECU": "combined_settlement",
+      "partner_clearing|biz_sg4|py_KSZ8US3C": "combined_settlement",
+      "partner_clearing|biz_sg4|py_SRMVYXLR": "combined_settlement",
+      "refund_clearing|biz_jp2|re_CWEVC8B2": "refund_netted"
+    },
+    "log": {
+      "items": 11,
+      "usd": null,
+      "models": [
+        "claude-opus-5-6"
+      ],
+      "queries": [
+        "SELECT l.*, f.rail, f.file_date FROM partner_lines l JOIN partner_files f USING(file_id) WHERE reference IN ('BATCH6HSA6N','BATCHNNQYL3','py_M9A2RKR8','py_QJXFKL3Z','py_5FZZTCQ7','re_CWEVC8B2','py_CDM6MQKV','py_FCGPX9ZT','py_KCNK2ECU','py_KSZ8US3C','py_SRMVYXLR')",
+        "SELECT * FROM partner_notices",
+        "SELECT p.*, r.refund_id, r.amount_minor, r.requested_on FROM payments p LEFT JOIN refunds r USING(payment_id) WHERE p.payment_id IN ('py_M9A2RKR8','py_QJXFKL3Z','py_5FZZTCQ7') OR r.refund_id='re_CWEVC8B2'",
+        "SELECT * FROM producer_vs_ledger WHERE reference IN ('py_M9A2RKR8','py_QJXFKL3Z','py_5FZZTCQ7','re_CWEVC8B2')",
+        "SELECT * FROM rails",
+        "SELECT * FROM disputes WHERE payment_id IN ('py_M9A2RKR8','py_QJXFKL3Z','py_5FZZTCQ7')",
+        "SELECT business,name FROM merchants WHERE business='biz_sg4'"
+      ],
+      "seconds": 14.4,
+      "status": "submitted",
+      "rejected": [],
+      "findings": [
+        {
+          "item_ids": [
+            "partner_clearing|UNMAPPED|BATCH6HSA6N",
+            "partner_clearing|biz_sg4|py_KCNK2ECU",
+            "partner_clearing|biz_sg4|py_KSZ8US3C"
+          ],
+          "variance_amount_minor": 0,
+          "evidenced_cause": "combined_settlement",
+          "evidence": [
+            {
+              "record_id": "ln_GZV24VGT",
+              "quote": "2 TXN ORCHID HOME"
+            }
+          ],
+          "suspected_cause": "",
+          "explanation": "PayNow settled two biz_sg4 payments (38700 + 74700) as one 113400 line under a batch reference. The three items add up to zero in SGD.",
+          "tie_out_sql": ""
+        },
+        {
+          "item_ids": [
+            "partner_clearing|UNMAPPED|BATCHNNQYL3",
+            "partner_clearing|biz_sg4|py_CDM6MQKV",
+            "partner_clearing|biz_sg4|py_FCGPX9ZT",
+            "partner_clearing|biz_sg4|py_SRMVYXLR"
+          ],
+          "variance_amount_minor": 0,
+          "evidenced_cause": "combined_settlement",
+          "evidence": [
+            {
+              "record_id": "ln_KSYNS57S",
+              "quote": "3 TXN ORCHID HOME"
+            }
+          ],
+          "suspected_cause": "",
+          "explanation": "PayNow settled three biz_sg4 payments (2990 + 12900 + 49800) as one 65690 line under a batch reference. The four items add up to zero in SGD.",
+          "tie_out_sql": ""
+        },
+        {
+          "item_ids": [
+            "partner_clearing|biz_jp2|py_M9A2RKR8",
+            "refund_clearing|biz_jp2|re_CWEVC8B2"
+          ],
+          "variance_amount_minor": 0,
+          "evidenced_cause": "refund_netted",
+          "evidence": [
+            {
+              "record_id": "ln_5T8LFNS2",
+              "quote": "NET OF RFND"
+            }
+          ],
+          "suspected_cause": "",
+          "explanation": "The partner settled 10200 against a 10800 JPY payment, netting off the 600 refund re_CWEVC8B2 of an earlier payment by the same business. The two items add up to zero in JPY.",
+          "tie_out_sql": ""
+        },
+        {
+          "item_ids": [
+            "partner_clearing|biz_my2|py_QJXFKL3Z"
+          ],
+          "variance_amount_minor": 2394,
+          "evidenced_cause": "partial_settlement",
+          "evidence": [
+            {
+              "record_id": "ln_TD85EL7A",
+              "quote": "PART 1 OF 2"
+            }
+          ],
+          "suspected_cause": "",
+          "explanation": "FPX settled 1596 of 3990 MYR minor units and marked the line as part 1 of 2. The second part, 2394, has not arrived.",
+          "tie_out_sql": "SELECT (SELECT gross_minor FROM payments WHERE payment_id='py_QJXFKL3Z') - (SELECT SUM(gross_minor) FROM partner_lines WHERE reference='py_QJXFKL3Z')"
+        },
+        {
+          "item_ids": [
+            "partner_clearing|biz_my3|py_5FZZTCQ7"
+          ],
+          "variance_amount_minor": 1596,
+          "evidenced_cause": "partial_settlement",
+          "evidence": [
+            {
+              "record_id": "ln_HQDKAZCU",
+              "quote": "PART 1 OF 2"
+            }
+          ],
+          "suspected_cause": "",
+          "explanation": "FPX settled 2394 of 3990 MYR minor units and marked the line as part 1 of 2. The second part, 1596, has not arrived.",
+          "tie_out_sql": "SELECT (SELECT gross_minor FROM payments WHERE payment_id='py_5FZZTCQ7') - (SELECT SUM(gross_minor) FROM partner_lines WHERE reference='py_5FZZTCQ7')"
+        }
+      ],
+      "forced_to_unknown": 0
+    }
+  }
+}
