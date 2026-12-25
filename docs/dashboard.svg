@@ -13,7 +13,7 @@
 <text x="404" y="126" font-size="22" fill="#191919" font-weight="600">45</text>
 <rect x="576" y="74" width="172" height="66" rx="4" fill="#f4f4f5"/>
 <text x="588" y="96" font-size="12" fill="#666666" >No cause found yet</text>
-<text x="588" y="126" font-size="22" fill="#191919" font-weight="600">5</text>
+<text x="588" y="126" font-size="22" fill="#191919" font-weight="600">1</text>
 <rect x="760" y="74" width="172" height="66" rx="4" fill="#f4f4f5"/>
 <text x="772" y="96" font-size="12" fill="#666666" >Value needing action</text>
 <text x="772" y="126" font-size="22" fill="#191919" font-weight="600">3,355</text>

@@ -52,10 +52,10 @@ flowchart LR
 ```
 
 1. **Ledger.** Double entry, whole numbers in minor units.
-2. **SQL rules.** One view per known cause in [sql/checks.sql](sql/checks.sql), plus the later part-payment rule in [sql/checks_v2.sql](sql/checks_v2.sql).
+2. **SQL rules.** One view per known cause in [sql/checks.sql](sql/checks.sql), plus two later rules for [part payments](sql/checks_v2.sql) and [netted refunds](sql/checks_v3.sql).
 3. **Investigation.** Claude gets only the unexplained items ([stuckmoney/investigate.py](stuckmoney/investigate.py)).
 
-Three explainable fault types have no version 1 rule on purpose: combined settlements, refunds netted off, and part payments. Each can become a rule once someone has seen it, as part payments did in version 2. The question is what happens the first time a new one appears.
+Three explainable fault types have no version 1 rule on purpose: combined settlements, refunds netted off, and part payments. Each can become a rule once someone has seen it, as part payments did in version 2 and netted refunds in version 3. The question is what happens the first time a new one appears.
 
 ## Controls and audit trail
 
@@ -156,6 +156,21 @@ The rule was committed before being scored on 20 fresh ledgers (3,787 open items
 
 The rule matches the wording my simulator uses ("PART 1 OF 2"). Real partners word this differently, so it would need their actual formats. All results above this section use version 1, whose rules are unchanged.
 
+## Version 3: exact matches don't need Claude
+
+When a partner takes a refund out of a settlement, the two open balances cancel exactly, so plain SQL can find them ([sql/checks_v3.sql](sql/checks_v3.sql)). It works without the partner's note, and refuses to guess when two refunds fit one payment.
+
+The rule was committed before being scored on 20 more fresh ledgers (3,781 open items):
+
+| | Version 2 | Version 3 |
+|---|---|---|
+| Netted-refund items found | 0 of 50 | 50 of 50 |
+| Incidents fully explained | 172 of 218 | 197 of 218 |
+| Confident but wrong | 0 | 0 |
+| Items left for investigation, notes visible | 142 | 92 |
+
+Results were the same for netted refunds with the notes removed. As with every rule here, the same project wrote the fault and the rule. [How it decides and where it would fail](docs/refund_rule.md).
+
 ## Scale
 
 One ledger with 167,994 payments, 986,011 ledger entries and 32,011 open items, SQLite on a laptop:
@@ -202,6 +217,7 @@ python run.py test-sql      # the SQL results above
 python run.py compare-code  # re-score the saved Claude runs
 python run.py attack        # feed the evidence check false claims
 python run.py test-sql-v2   # version 1 against version 2
+python run.py test-sql-v3   # version 2 against version 3
 python run.py benchmark     # about a million ledger entries, takes about a minute
 python -m unittest discover -s tests
 ```
@@ -214,7 +230,7 @@ To repeat the Claude test in Claude Code, use `python run.py export-cases FOLDER
 - All data is synthetic. [What is real and what is assumed](docs/ASSUMPTIONS.md).
 - There is no bank statement in the model, so it can't confirm that cash arrived.
 - No foreign exchange, reserves, partial payouts, or currencies with three decimals such as KWD.
-- Claude is not needed for exact offsets. Combined settlements and netted refunds could become SQL rules, as part payments did.
+- Claude is not needed for exact offsets. Netted refunds are now a SQL rule. Combined settlements could be too.
 - The list of causes Claude chooses from includes the planted ones, which makes its task easier than real life.
 
 ## Repository
@@ -223,6 +239,7 @@ To repeat the Claude test in Claude Code, use `python run.py export-cases FOLDER
 sql/schema.sql              ledger, partner and calendar tables
 sql/checks.sql              version 1 rules, frozen before testing
 sql/checks_v2.sql           the part-payment rule added later
+sql/checks_v3.sql           the netted-refund rule added after that
 sql/reports.sql             finance reports
 stuckmoney/simulate.py      synthetic ledger
 stuckmoney/faults.py        planted faults and the answer key
@@ -236,7 +253,7 @@ results/                    scores and saved Claude answers
 outputs/                    reports for one ledger
 docs/                       incident memo, assumptions, charts
 friend/                     kit for someone else to plant faults
-tests/                      27 tests, run on every push
+tests/                      32 tests, run on every push
 ```
 
 [MIT license](LICENSE)

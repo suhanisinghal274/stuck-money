@@ -7,8 +7,8 @@ partner_clearing|biz_my3|py_WE2QH6WW,MYR,-51800,2026-10-20,8,duplicate_posting,l
 partner_clearing|biz_my1|py_5H8FB4VG,MYR,-49900,2026-10-20,8,duplicate_posting,ln_R8U3NTTV posted 2 times,sql/checks.sql,2026-10-28,"cause found, fix needs approval"
 partner_clearing|biz_my3|py_3DFGMH3N,MYR,49900,2026-10-23,5,missing_partner_file,no fpx file for 2026-10-23,sql/checks.sql,2026-10-28,"cause found, fix needs approval"
 partner_clearing|biz_my3|py_V586EM86,MYR,-49900,2026-10-20,8,duplicate_posting,ln_SH2SNH3B posted 2 times,sql/checks.sql,2026-10-28,"cause found, fix needs approval"
-partner_clearing|biz_sg4|py_JNPT5LP2,SGD,12900,2026-10-21,7,unexplained,no rule matched,none,2026-10-28,needs investigation
-refund_clearing|biz_sg4|re_W3YA9YLZ,SGD,-12900,2026-10-27,1,unexplained,no rule matched,none,2026-10-28,needs investigation
+partner_clearing|biz_sg4|py_JNPT5LP2,SGD,12900,2026-10-21,7,refund_netted,offsets refund_clearing|biz_sg4|re_W3YA9YLZ,sql/checks_v3.sql,2026-10-28,"cause found, fix needs approval"
+refund_clearing|biz_sg4|re_W3YA9YLZ,SGD,-12900,2026-10-27,1,refund_netted,offsets partner_clearing|biz_sg4|py_JNPT5LP2,sql/checks_v3.sql,2026-10-28,"cause found, fix needs approval"
 partner_clearing|biz_my3|py_NB7R3YQN,MYR,-36000,2026-10-20,8,duplicate_posting,ln_ULE2FRY3 posted 2 times,sql/checks.sql,2026-10-28,"cause found, fix needs approval"
 partner_clearing|biz_my1|py_32XHW6E9,MYR,25900,2026-10-23,5,missing_partner_file,no fpx file for 2026-10-23,sql/checks.sql,2026-10-28,"cause found, fix needs approval"
 partner_clearing|biz_my1|py_BUX3R8HY,MYR,-25900,2026-10-20,8,duplicate_posting,ln_ZQJ9KUGZ posted 2 times,sql/checks.sql,2026-10-28,"cause found, fix needs approval"
@@ -37,9 +37,9 @@ partner_clearing|biz_my2|py_U8ZHBG8B,MYR,-3990,2026-10-20,8,duplicate_posting,ln
 partner_clearing|biz_my3|py_33KC3X4S,MYR,-3990,2026-10-20,8,duplicate_posting,ln_B6U58D36 posted 2 times,sql/checks.sql,2026-10-28,"cause found, fix needs approval"
 partner_clearing|biz_my3|py_E5ELUGL7,MYR,3990,2026-10-23,5,missing_partner_file,no fpx file for 2026-10-23,sql/checks.sql,2026-10-28,"cause found, fix needs approval"
 partner_clearing|biz_my2|py_Q4DAH9C6,MYR,3000,2026-10-23,5,missing_partner_file,no fpx file for 2026-10-23,sql/checks.sql,2026-10-28,"cause found, fix needs approval"
-partner_clearing|biz_jp1|py_E5SCBA5G,JPY,600,2026-10-14,14,unexplained,no rule matched,none,2026-10-28,needs investigation
+partner_clearing|biz_jp1|py_E5SCBA5G,JPY,600,2026-10-14,14,refund_netted,offsets refund_clearing|biz_jp1|re_GMSH52MU,sql/checks_v3.sql,2026-10-28,"cause found, fix needs approval"
 partner_clearing|biz_jp2|py_A4D8AKVG,JPY,600,2026-10-20,8,partial_settlement,partner paid 600 of 1200,sql/checks_v2.sql,2026-10-28,"cause found, fix needs approval"
-refund_clearing|biz_jp1|re_GMSH52MU,JPY,-600,2026-10-20,8,unexplained,no rule matched,none,2026-10-28,needs investigation
+refund_clearing|biz_jp1|re_GMSH52MU,JPY,-600,2026-10-20,8,refund_netted,offsets partner_clearing|biz_jp1|py_E5SCBA5G,sql/checks_v3.sql,2026-10-28,"cause found, fix needs approval"
 partner_clearing|biz_my3|py_7U2MPEPS,MYR,1500,2026-10-23,5,missing_partner_file,no fpx file for 2026-10-23,sql/checks.sql,2026-10-28,"cause found, fix needs approval"
 partner_clearing|biz_my3|py_EHXXH5FK,MYR,-1500,2026-10-20,8,duplicate_posting,ln_QA3KCTQD posted 2 times,sql/checks.sql,2026-10-28,"cause found, fix needs approval"
 partner_clearing|biz_my3|py_JPRFHNFC,MYR,-1500,2026-10-20,8,duplicate_posting,ln_XYNBPAY2 posted 2 times,sql/checks.sql,2026-10-28,"cause found, fix needs approval"
