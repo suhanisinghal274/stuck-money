@@ -1,0 +1,9 @@
+cause,currency,items,gross_minor,gross_sgd,oldest_days_late
+duplicate_posting,MYR,26,471530,1414.59,8
+unexplained,SGD,3,100500,1005.0,22
+missing_partner_file,MYR,9,275390,826.17,5
+wrong_business,MYR,2,23940,71.82,22
+partial_settlement,SGD,1,1800,18.0,22
+unexplained,JPY,2,1200,10.2,14
+partial_settlement,JPY,1,600,5.1,8
+currency_scale,JPY,1,496,4.22,9

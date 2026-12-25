@@ -140,6 +140,20 @@ class Guard(unittest.TestCase):
         self.assertAlmostEqual(log["usd"], 4 * (1000 * 4 + 100 * 20) / 1e6)
 
 
+class Reports(unittest.TestCase):
+    def test_every_report_agrees_with_the_classification(self):
+        from stuckmoney.reports import run_reports
+        for seed in (1, 2, 1001):
+            con, _ = make_case(seed, version=2)
+            r = {n: [dict(zip(c, x)) for x in rows] for n, (c, rows) in run_reports(con).items()}
+            todo = {i for i, c in sql_answers(con).items() if c not in HARMLESS}
+            self.assertEqual({w["item_id"] for w in r["worklist"]}, todo)
+            total = r["kpi_summary"][0]["need_action_sgd"]
+            for name in ("net_vs_gross", "stuck_by_cause", "ageing", "exposure_by_merchant"):
+                self.assertEqual(sum(x["items"] for x in r[name]), len(todo), name)
+                self.assertAlmostEqual(sum(x["gross_sgd"] for x in r[name]), total, delta=0.1, msg=name)
+
+
 class PartPaymentRule(unittest.TestCase):
     def ledger(self, change=None):
         """Three part payments and nothing else, with an optional change to the partner's lines."""

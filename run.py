@@ -172,6 +172,19 @@ def chart(a):
     print("Wrote docs/stuck_money.svg")
 
 
+def report(a):
+    """Finance reports for one ledger, using every rule (version 2)."""
+    from stuckmoney.reports import dashboard, run_reports, save_csv
+    con, _ = make_case(a.seed, version=2)
+    reports = run_reports(con)
+    save_csv(reports, ROOT / "outputs")
+    day = con.execute("SELECT day FROM as_of").fetchone()[0]
+    (ROOT / "docs/dashboard.svg").write_text(dashboard(reports, a.seed, day), encoding="utf-8", newline="\n")
+    for name, (_, rows) in reports.items():
+        print(f"outputs/{name}.csv  {len(rows)} rows")
+    print("docs/dashboard.svg")
+
+
 def show(name, s):
     pct = lambda x: "n/a" if x is None else f"{x:.1%}"
     print(f"{name}: {s['ledgers']} ledgers, {s.get('items', 0)} open items\n"
@@ -207,6 +220,9 @@ if __name__ == "__main__":
     x = sub.add_parser("chart", help="redraw docs/stuck_money.svg")
     x.add_argument("--seed", type=int, default=1001)
     x.set_defaults(fn=chart)
+    x = sub.add_parser("report", help="finance reports as CSV, plus the dashboard image")
+    x.add_argument("--seed", type=int, default=1001)
+    x.set_defaults(fn=report)
     x = sub.add_parser("friend", help="score faults planted by someone else")
     x.add_argument("--start", action="store_true", help="only write the clean ledger")
     x.add_argument("--claude", action="store_true")

@@ -1,0 +1,7 @@
+account,rail,currency,items,net_minor,gross_minor,net_sgd,gross_sgd
+partner_clearing,fpx,MYR,37,-196140,770860,588.42,2312.58
+partner_clearing,paynow,SGD,2,76500,76500,765.0,765.0
+partner_clearing,sg_card,SGD,1,12900,12900,129.0,129.0
+refund_clearing,sg_card,SGD,1,-12900,12900,129.0,129.0
+partner_clearing,jp_card,JPY,3,1696,1696,14.42,14.42
+refund_clearing,jp_card,JPY,1,-600,600,5.1,5.1
