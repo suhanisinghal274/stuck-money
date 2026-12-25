@@ -126,6 +126,23 @@ class HowMuchVersusWhy(unittest.TestCase):
         self.assertEqual(ask(finding([item], bal + 1, IDK)), {})
 
 
+class FalseClaims(unittest.TestCase):
+    def test_no_false_claim_gets_through(self):
+        from stuckmoney.attack import attack
+        out = attack([1, 2])
+        self.assertEqual(len(out), 6)
+        for kind, n in out.items():
+            self.assertGreater(n["false_claims"], 0, kind)
+            self.assertEqual(n["accepted"], 0, kind)
+
+    def test_word_must_be_whole(self):
+        from stuckmoney.investigate import EVIDENCE_WORDS
+        import re
+        hit = lambda q: bool(re.search(rf"\b({EVIDENCE_WORDS['partial_settlement']})\b", q, re.I))
+        self.assertTrue(hit("PART 1 OF 2"))
+        self.assertFalse(hit("PARTNER SETTLEMENT"))
+
+
 class Benchmark(unittest.TestCase):
     def test_no_wrong_answers_on_a_larger_ledger(self):
         from stuckmoney.benchmark import benchmark

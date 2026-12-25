@@ -174,6 +174,15 @@ def friend(a):
     show("Friend's faults", out)
 
 
+def attack_check(a):
+    """Count false claims the evidence check lets through."""
+    from stuckmoney.attack import attack
+    out = attack(range(1041, 1046))
+    save(ROOT / "results/false_claims.json", out)
+    for kind, n in out.items():
+        print(f"{kind:<32}{n['accepted']:>5} of {n['false_claims']:>5} accepted")
+
+
 def bench(a):
     """Time the SQL controls at scale."""
     from stuckmoney.benchmark import benchmark
@@ -234,6 +243,7 @@ if __name__ == "__main__":
     x.add_argument("--no-notes", action="store_true", help="blank the partner's notes (harder)")
     x.set_defaults(fn=export)
     sub.add_parser("compare-code", help="re-score the saved Claude Code runs").set_defaults(fn=compare_code)
+    sub.add_parser("attack", help="feed the evidence check false claims").set_defaults(fn=attack_check)
     x = sub.add_parser("benchmark", help="time the SQL controls on about a million ledger entries")
     x.add_argument("--per-day", type=int, default=1500, help="payments per rail per day")
     x.set_defaults(fn=bench)

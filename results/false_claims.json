@@ -1,0 +1,26 @@
+{
+  "no quote": {
+    "false_claims": 496,
+    "accepted": 0
+  },
+  "invented quote": {
+    "false_claims": 496,
+    "accepted": 0
+  },
+  "quote about another payment": {
+    "false_claims": 1666,
+    "accepted": 0
+  },
+  "general notice": {
+    "false_claims": 1706,
+    "accepted": 0
+  },
+  "right payment, wrong meaning": {
+    "false_claims": 176,
+    "accepted": 0
+  },
+  "offsets to zero, wrong cause": {
+    "false_claims": 60,
+    "accepted": 0
+  }
+}

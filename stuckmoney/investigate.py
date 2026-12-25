@@ -7,6 +7,7 @@ before an answer counts. Every finding keeps two questions apart:
 A claim that fails a check becomes "I don't know".
 """
 import json
+import re
 import sqlite3
 import time
 
@@ -18,6 +19,12 @@ OFFSETTING = {"wrong_reference", "wrong_business", "combined_settlement", "refun
 CAUSES = sorted(OFFSETTING | {
     "missing_partner_file", "missing_ledger_event", "duplicate_posting", "currency_scale", "fee_change",
     "payout_total_wrong", "partial_settlement", "fx_difference", "reserve_held", "rounding", "other", IDK})
+# A real quote is not enough: it must contain a word about the cause it is offered for.
+# Causes missing here (a lost file, say) leave no words to quote, so they belong to the SQL checks.
+EVIDENCE_WORDS = {
+    "partial_settlement": r"PART|PARTIAL|INSTAL?LMENT", "reserve_held": r"RESERVE|HELD|HOLD|WITHHELD",
+    "fx_difference": r"FX|FOREIGN EXCHANGE|EXCHANGE RATE", "rounding": r"ROUND(ED|ING)?",
+    "fee_change": r"FEES?|PRICING", "other": r"\w+"}
 # A tie-out must be rebuilt from source records, never from the balance being explained.
 SOURCE_TABLES = {"payments", "refunds", "disputes", "payouts", "payout_items", "partner_files",
                  "partner_lines", "producer_events", "rails", "currencies", "calendar", "merchants",
@@ -98,13 +105,31 @@ class ReadOnly:
             self.con.set_progress_handler(None, 0)
 
 
-def uncited(con, ids, evidence):
-    """Items whose cause no cited record speaks about. The check proves that the words exist
-    and concern that payment. It cannot prove that they mean what the finding says."""
+def wrong_shape(ids, cause):
+    """Adding up to zero is not enough either: the items must be the kinds this cause leaves behind."""
+    accounts, businesses, refs = zip(*(i.split("|") for i in ids))
+    owners = set(businesses) - {"UNMAPPED"}
+    orphans = businesses.count("UNMAPPED")
+    partner = accounts.count("partner_clearing")
+    if cause == "combined_settlement":
+        ok = partner == len(ids) >= 3 and orphans == 1 and len(owners) == 1
+    elif cause == "wrong_reference":
+        ok = partner == len(ids) == 2 and orphans == 1
+    elif cause == "wrong_business":
+        ok = len(ids) == 2 == len(owners) and len(set(accounts)) == len(set(refs)) == 1
+    else:                                   # refund_netted, dispute_netted
+        ok = len(ids) == 2 and partner == 1 and len(owners) == 1 and not orphans \
+            and cause.split("_")[0] + "_clearing" in accounts
+    return None if ok else f"these items are not what {cause} leaves behind; submit each linked group separately"
+
+
+def uncited(con, ids, cause, evidence):
+    """Items whose cause no cited record speaks about. The check proves that the words exist, concern
+    that payment and mention the cause. It does not understand them: "NO RESERVE HELD" would pass."""
     left = {i: i.split("|")[2] for i in ids}
     for e in evidence:
         quote = e["quote"].strip()
-        if len(quote) < 4:
+        if len(quote) < 4 or not re.search(rf"\b({EVIDENCE_WORDS.get(cause, '(?!)')})\b", quote, re.I):
             continue
         line = con.execute("SELECT reference, memo FROM partner_lines WHERE line_id = ?", (e["record_id"],)).fetchone()
         note = con.execute("SELECT body FROM partner_notices WHERE notice_id = ?", (e["record_id"],)).fetchone()
@@ -127,8 +152,8 @@ def check_finding(db, f, items):
     if cause in OFFSETTING:
         if len(ids) < 2:
             return f"{cause} needs at least two items that offset"
-        return None if total == 0 else f"group adds up to {total}, not 0"
-    missing = uncited(db.con, ids, f["evidence"])
+        return wrong_shape(ids, cause) if total == 0 else f"group adds up to {total}, not 0"
+    missing = uncited(db.con, ids, cause, f["evidence"])
     if missing:
         return (f"no cited record states this cause for {missing}. Cite the partner's words about that reference, "
                 f"or use {IDK} and put the idea in suspected_cause")
