@@ -10,7 +10,8 @@ It covers three separate single-currency markets: Singapore (SGD), Malaysia (MYR
 |---|---|
 | How much can fixed SQL rules explain? | 151 of 219 planted incidents, with 0 false alarms on 3,092 healthy items |
 | Where did Claude fail? | 14 times it stated a likely cause as fact when the records gave no reason |
-| Was that fixed? | Yes on a re-run of the same 15 ledgers: 14 became 0, after "how much" and "why" were separated |
+| Was that fixed? | Yes in testing. On 10 ledgers it had never seen, it made 0 such mistakes and got 75 of 75 items right |
+| Can the evidence check be fooled? | It let 236 of 4,600 deliberately false claims through. After a fix, 0 |
 | Does the SQL hold up at size? | 986,011 ledger entries: 86 s before one fix, 17 to 19 s after, same answers |
 
 ![Clearing account dashboard for one test ledger](docs/dashboard.svg)
@@ -68,7 +69,7 @@ Three explainable fault types have no version 1 rule on purpose: combined settle
 | Two payments could match one credit | The rule refuses to guess |
 | Claude changes the data | Database access is read-only |
 | Claude makes up a number | Offsetting items must add to exactly zero; other amounts are recalculated from source records |
-| Claude gives a plausible but unproven cause | The cause needs a quote from a partner record about that payment, checked by code. A guess goes in a separate field. **Limit:** code confirms the quote is real, not that it means what Claude says |
+| Claude gives a plausible but unproven cause | The cause needs a quote from a partner record about that payment, checked by code. A guess goes in a separate field. **Limit:** code matches words, it does not understand them |
 
 Nothing here posts a correction. A person decides.
 
@@ -107,7 +108,7 @@ Claude (`claude-opus-5-6`) was given only the items SQL could not explain. It ra
 
 **What worked.** Without notes, Claude still matched every combined settlement and netted refund (90 of 90 items) from amounts, dates and businesses.
 
-**How it was run.** Through Claude Code, with one fresh agent per ledger, not through the API, so there is no cost figure. Each agent was told to use only its own case folder, which held no answers. The logs of all 40 runs, including the re-run below, were checked and none opened the project code or answer keys. That is weaker than a locked-down environment. Each ledger was run once per version.
+**How it was run.** Through Claude Code, with one fresh agent per ledger, not through the API, so there is no bill to report (an estimate is below). Each agent was told to use only its own case folder, which held no answers. The logs of all 50 runs, including the later ones below, were checked and none opened the project code or answer keys. That is weaker than a locked-down environment. Each ledger was run once per version.
 
 ## The fix: separate "how much" from "why"
 
@@ -116,21 +117,29 @@ Every finding now answers two questions ([stuckmoney/investigate.py](stuckmoney/
 | Field | Rule |
 |---|---|
 | `variance_amount_minor` | How much is missing. Must equal the ledger balance |
-| `evidenced_cause` | Why. The items offset to exactly zero, or a partner record about that payment is quoted word for word |
+| `evidenced_cause` | Why. Either the items offset to exactly zero and are the kinds that cause leaves behind, or a partner record about that payment is quoted word for word and mentions the cause |
 | `suspected_cause` | A guess, labelled as one |
 
-The change was committed before the re-run.
+| | Round 2, original | Same 15 ledgers, re-run | **10 unseen ledgers** | 5 new ledgers, notes visible |
+|---|---|---|---|---|
+| Unexplained items right | 106 of 120 | 120 of 120 | **75 of 75** | 50 of 50 |
+| Confident but wrong | **14** | 0 | **0** | 0 |
+| Part payments with no stated reason, left as "I don't know" | 2 of 16 | 16 of 16 | **9 of 9** | none in this set |
+| Part payments with a note, still identified | none in this set | none in this set | none in this set | 4 of 4 |
 
-| | Round 2, original | Round 2, re-run | 5 new ledgers, notes visible |
-|---|---|---|---|
-| Unexplained items right | 106 of 120 | 120 of 120 | 50 of 50 |
-| Confident but wrong | **14** | **0** | 0 |
-| Part payments with no stated reason, left as "I don't know" | 2 of 16 | 16 of 16 | none in this set |
-| Part payments with a note, still identified | none in this set | none in this set | 4 of 4 |
+The unseen ledgers are the fair test: the re-run used the ledgers where the mistake was found. Instructions and checks were committed before each run. Nine cases is a small number, and the same simulator made them.
 
-The code check rejected nothing in the re-run, so the change came from the new instructions and answer format. The check is a backstop that these runs did not need. Unit tests cover it.
+**Attacking the check.** Claude passed the check first time in all 30 new runs, so the runs say nothing about whether the check works. To find out, `python run.py attack` feeds it claims known to be false, each with the right amount:
 
-**Read this with care.** The fix was designed after seeing these 14 mistakes, and the re-run uses the same 15 ledgers. It shows this failure is fixed here, not that Claude never over-claims.
+| False claim | Accepted before | Accepted now |
+|---|---|---|
+| No quote, invented quote, another payment's quote, or a general notice | 0 of 4,364 | 0 of 4,364 |
+| Real quote about the right payment, used for the wrong cause | **176 of 176** | 0 of 176 |
+| Items that offset to zero, given the wrong cause | **60 of 60** | 0 of 60 |
+
+The check now needs a word about the cause in the quote, and the right kinds of items in an offset. It still matches words and does not understand them: "NO RESERVE HELD" would pass as evidence of a reserve. That is why a person approves every fix.
+
+**What it would cost.** About USD 0.09 per item, or USD 0.72 per ledger, from the token records of 30 runs at API list prices ([details](results/claude_cost.json)). This is an estimate, not a bill, and most of it is Claude Code's own overhead of about 100,000 tokens per call. Only the items SQL can't explain reach Claude, about 4% of open items in these ledgers. SQL costs almost nothing per item, so any pattern that repeats should become a rule.
 
 ## Version 2: turning a finding into a rule
 
@@ -191,6 +200,7 @@ python run.py demo          # one ledger and what is stuck in it
 python run.py report        # CSV reports and the dashboard
 python run.py test-sql      # the SQL results above
 python run.py compare-code  # re-score the saved Claude runs
+python run.py attack        # feed the evidence check false claims
 python run.py test-sql-v2   # version 1 against version 2
 python run.py benchmark     # about a million ledger entries, takes about a minute
 python -m unittest discover -s tests
@@ -220,14 +230,13 @@ stuckmoney/pipeline.py      runs the checks and scores the answers
 stuckmoney/investigate.py   Claude's tools, limits and checks
 stuckmoney/offline.py       the same investigation through Claude Code
 stuckmoney/reports.py       CSV exports and dashboard
+stuckmoney/attack.py        false claims for testing the evidence check
 stuckmoney/benchmark.py     timings at about a million entries
 results/                    scores and saved Claude answers
 outputs/                    reports for one ledger
 docs/                       incident memo, assumptions, charts
 friend/                     kit for someone else to plant faults
-tests/                      25 tests, run on every push
+tests/                      27 tests, run on every push
 ```
-
-
 
 [MIT license](LICENSE)

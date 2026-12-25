@@ -110,7 +110,7 @@ def compare_code(a):
     """Re-score the saved Claude Code runs. The rounds are different tests, so they are never added up."""
     out = {}
     for name, memos in (("with_notes", True), ("without_notes", False),
-                        ("round2_rerun", False), ("notes_fresh", True)):
+                        ("round2_rerun", False), ("notes_fresh", True), ("unseen", False)):
         runs = json.loads((ROOT / f"results/claude_code_{name}.json").read_text(encoding="utf-8"))
         sql, both, only = [], [], []
         for s, r in runs.items():

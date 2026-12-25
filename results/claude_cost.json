@@ -1,0 +1,21 @@
+{
+  "basis": "Token records of 30 Claude Code runs (ledgers 1006-1020 re-run, 1041-1045, 1046-1055), priced at API list prices on 2026-12-26. Not a bill.",
+  "usd_per_million_tokens": {
+    "input": 4,
+    "cache_write": 5,
+    "cache_read": 0.2,
+    "output": 20
+  },
+  "tokens": {
+    "input": 340,
+    "cache_write": 3417318,
+    "cache_read": 14037623,
+    "output": 78487
+  },
+  "calls": 170,
+  "runs": 30,
+  "items": 245,
+  "usd": 21.46,
+  "usd_per_run": 0.72,
+  "usd_per_item": 0.088
+}

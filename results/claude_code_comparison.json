@@ -968,5 +968,240 @@
     "models": [
       "claude-opus-5-6"
     ]
+  },
+  "unseen": {
+    "ledgers": [
+      1046,
+      1047,
+      1048,
+      1049,
+      1050,
+      1051,
+      1052,
+      1053,
+      1054,
+      1055
+    ],
+    "sql_only": {
+      "ledgers": 10,
+      "items": 1848,
+      "correct": 1794,
+      "missed": 0,
+      "idk_said": 75,
+      "idk_right": 21,
+      "harmless": 1523,
+      "false_alarms": 0,
+      "incidents": 104,
+      "incidents_solved": 85,
+      "item_accuracy": 0.9707792207792207,
+      "incident_accuracy": 0.8173076923076923,
+      "stuck_sgd": 33604,
+      "explained_sgd": 28689,
+      "share_explained": 0.8537472306247889,
+      "idk_precision": 0.28,
+      "by_cause": {
+        "combined_settlement": [
+          0,
+          32
+        ],
+        "currency_scale": [
+          6,
+          6
+        ],
+        "duplicate_posting": [
+          47,
+          47
+        ],
+        "fee_change": [
+          53,
+          53
+        ],
+        "holiday_delay": [
+          241,
+          241
+        ],
+        "in_flight": [
+          1282,
+          1282
+        ],
+        "insufficient_evidence": [
+          21,
+          21
+        ],
+        "missing_ledger_event": [
+          7,
+          7
+        ],
+        "missing_partner_file": [
+          80,
+          80
+        ],
+        "payout_total_wrong": [
+          13,
+          13
+        ],
+        "refund_netted": [
+          0,
+          22
+        ],
+        "wrong_business": [
+          24,
+          24
+        ],
+        "wrong_reference": [
+          20,
+          20
+        ]
+      },
+      "by_currency_minor": {
+        "JPY": [
+          1468994,
+          1596036
+        ],
+        "SGD": [
+          1123726,
+          1440091
+        ],
+        "MYR": [
+          1655247,
+          1878978
+        ]
+      }
+    },
+    "sql_plus_claude": {
+      "ledgers": 10,
+      "items": 1848,
+      "correct": 1848,
+      "missed": 0,
+      "idk_said": 21,
+      "idk_right": 21,
+      "harmless": 1523,
+      "false_alarms": 0,
+      "incidents": 104,
+      "incidents_solved": 104,
+      "item_accuracy": 1.0,
+      "incident_accuracy": 1.0,
+      "stuck_sgd": 33604,
+      "explained_sgd": 32918,
+      "share_explained": 0.9795796054951547,
+      "idk_precision": 1.0,
+      "by_cause": {
+        "combined_settlement": [
+          32,
+          32
+        ],
+        "currency_scale": [
+          6,
+          6
+        ],
+        "duplicate_posting": [
+          47,
+          47
+        ],
+        "fee_change": [
+          53,
+          53
+        ],
+        "holiday_delay": [
+          241,
+          241
+        ],
+        "in_flight": [
+          1282,
+          1282
+        ],
+        "insufficient_evidence": [
+          21,
+          21
+        ],
+        "missing_ledger_event": [
+          7,
+          7
+        ],
+        "missing_partner_file": [
+          80,
+          80
+        ],
+        "payout_total_wrong": [
+          13,
+          13
+        ],
+        "refund_netted": [
+          22,
+          22
+        ],
+        "wrong_business": [
+          24,
+          24
+        ],
+        "wrong_reference": [
+          20,
+          20
+        ]
+      },
+      "by_currency_minor": {
+        "JPY": [
+          1568274,
+          1596036
+        ],
+        "SGD": [
+          1419476,
+          1440091
+        ],
+        "MYR": [
+          1797617,
+          1878978
+        ]
+      }
+    },
+    "items_given_to_claude": {
+      "ledgers": 10,
+      "items": 75,
+      "correct": 75,
+      "missed": 0,
+      "idk_said": 21,
+      "idk_right": 21,
+      "incidents": 40,
+      "incidents_solved": 40,
+      "item_accuracy": 1.0,
+      "incident_accuracy": 1.0,
+      "stuck_sgd": 4915,
+      "explained_sgd": 4228,
+      "share_explained": 0.8603760148127048,
+      "idk_precision": 1.0,
+      "by_cause": {
+        "combined_settlement": [
+          32,
+          32
+        ],
+        "insufficient_evidence": [
+          21,
+          21
+        ],
+        "refund_netted": [
+          22,
+          22
+        ]
+      },
+      "by_currency_minor": {
+        "MYR": [
+          142370,
+          223731
+        ],
+        "JPY": [
+          99280,
+          127042
+        ],
+        "SGD": [
+          295750,
+          316365
+        ]
+      }
+    },
+    "not_submitted": 0,
+    "rejected_by_checks": 0,
+    "models": [
+      "claude-opus-5-6"
+    ]
   }
 }
